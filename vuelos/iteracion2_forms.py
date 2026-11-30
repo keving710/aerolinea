@@ -41,7 +41,6 @@ def formulario_edicion(vuelo, data=None, files=None):
     if vuelo.tipo == Vuelo.Tipo.NACIONAL:
         initial["hora_llegada"] = timezone.localtime(vuelo.llegada, vuelo.zona_destino).time().replace(tzinfo=None)
         return VueloNacionalForm(data, files, initial=initial)
-    initial.update(horas=vuelo.duracion_minutos // 60, minutos=vuelo.duracion_minutos % 60)
     form = VueloInternacionalForm(data, files, initial=initial)
     for campo in list(form.fields):
         if campo == "con_regreso" or campo.endswith("_r"):

@@ -471,7 +471,7 @@ class VuelosRealizadosTests(Ayudas, BaseReservas):
     def test_middleware_marca_realizados_sin_intervencion(self):
         from reservas import middleware
         self.mover_salida(self.vuelo, timedelta(minutes=-1))
-        middleware._ultimo = 0.0
+        middleware._ultimo = float("-inf")  # time.monotonic() puede ser < 30 s en equipos recién iniciados
         self.client.get(reverse("vuelos:busqueda"))
         self.vuelo.refresh_from_db()
         self.assertEqual(self.vuelo.estado, "realizado")

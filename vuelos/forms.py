@@ -84,23 +84,16 @@ class VueloNacionalForm(forms.Form):
 def _validar_tramo(form, origen, destino, sufijo, despues_de=None):
     """Valida un tramo internacional (ida o regreso) y deja los cálculos en cleaned_data.
 
-    Si el administrador no escribe la duración, se usa la estimada para la ruta.
+    La duración no se escribe: siempre es la estimada para la ruta.
     """
     d = form.cleaned_data
     f = lambda n: d.get(n + sufijo)
-    fecha, hora, h, m = f("fecha"), f("hora_salida"), f("horas"), f("minutos")
+    fecha, hora = f("fecha"), f("hora_salida")
     if None in (fecha, hora):
         return
-    if h is None and m is None:
-        minutos = reglas.duracion_estimada(origen, destino)
-        if minutos is None:
-            form.add_error("horas" + sufijo, "Ingresa la duración del vuelo.")
-            return
-        d["horas" + sufijo], d["minutos" + sufijo] = divmod(minutos, 60)
-    else:
-        minutos = (h or 0) * 60 + (m or 0)
-    if minutos <= 0:
-        form.add_error("horas" + sufijo, "La duración debe ser mayor a cero.")
+    minutos = reglas.duracion_estimada(origen, destino)
+    if minutos is None:
+        form.add_error("fecha" + sufijo, "No hay una duración definida para esta ruta.")
         return
     salida_utc, llegada_utc = reglas.calcular_llegada_internacional(
         datetime.combine(fecha, hora), reglas.zona_de(origen), destino, minutos
@@ -118,14 +111,9 @@ def _validar_tramo(form, origen, destino, sufijo, despues_de=None):
 
 
 def _campos_tramo(sufijo, etiqueta, requerido):
-    ayuda = "Se calcula automáticamente según la ruta; puedes ajustarla."
     return {
         "fecha" + sufijo: forms.DateField(label=f"Fecha de salida{etiqueta}", widget=_FECHA, required=requerido),
         "hora_salida" + sufijo: forms.TimeField(label=f"Hora de salida{etiqueta}", widget=_HORA, required=requerido),
-        "horas" + sufijo: forms.IntegerField(label=f"Duración: horas{etiqueta}", min_value=0, max_value=30,
-                                             required=False, help_text=ayuda),
-        "minutos" + sufijo: forms.IntegerField(label=f"Duración: minutos{etiqueta}", min_value=0, max_value=59,
-                                               required=False),
         "costo_persona" + sufijo: forms.DecimalField(
             label=f"Costo por persona (COP){etiqueta}", min_value=1, max_digits=12, decimal_places=2, required=requerido
         ),
@@ -152,8 +140,8 @@ class VueloInternacionalForm(forms.Form):
         self.fields["imagen"] = _campo_imagen()
         self.fields.update(_campos_tramo("_r", " (regreso)", False))
         # Orden: origen, destino, ida, imagen, checkbox, regreso
-        orden = ["origen", "destino", "fecha", "hora_salida", "horas", "minutos", "costo_persona", "imagen",
-                 "con_regreso", "fecha_r", "hora_salida_r", "horas_r", "minutos_r", "costo_persona_r"]
+        orden = ["origen", "destino", "fecha", "hora_salida", "costo_persona", "imagen",
+                 "con_regreso", "fecha_r", "hora_salida_r", "costo_persona_r"]
         self.order_fields(orden)
         _calendario_desde_hoy(self)
 

@@ -109,16 +109,9 @@ def calcular(request):
         colombianas, exteriores = set(reglas.ORIGENES_INTERNACIONALES), set(reglas.DESTINOS_INTERNACIONALES)
         if not ({origen, destino} & colombianas and {origen, destino} & exteriores):
             return _error("Elige el origen y el destino.")
-        horas, mins = g.get("horas", "").strip(), g.get("minutos", "").strip()
-        if not horas and not mins:
-            minutos = reglas.duracion_estimada(origen, destino)
-        else:
-            try:
-                minutos = int(horas or 0) * 60 + int(mins or 0)
-            except ValueError:
-                return _error("La duración debe estar en números.")
-        if not minutos or minutos <= 0:
-            return _error("La duración debe ser mayor a cero.")
+        minutos = reglas.duracion_estimada(origen, destino)
+        if not minutos:
+            return _error("No hay una duración definida para esta ruta.")
         _, llegada_utc = reglas.calcular_llegada_internacional(salida, reglas.zona_de(origen), destino, minutos)
         llegada_texto = reglas.formatear(llegada_utc, reglas.zona_de(destino))
 
