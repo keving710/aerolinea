@@ -1,12 +1,10 @@
-// Formularios de vuelo: calcula en vivo la duración y la llegada (con las reglas del servidor)
-// y autocompleta la duración estimada de las rutas internacionales.
+// Formularios de vuelo: calcula en vivo la duración y la llegada con las reglas del servidor
+// (la duración de las rutas internacionales es siempre la estimada; no se escribe).
 (function () {
   const form = document.querySelector("form[data-calculo-url]");
   if (!form) return;
   const tipo = form.dataset.tipo;
   const url = form.dataset.calculoUrl;
-  const datos = document.getElementById("duraciones-estimadas");
-  const estimadas = datos ? JSON.parse(datos.textContent) : {};
   const campo = (nombre) => document.getElementById("id_" + nombre);
   const sufijos = ["", "_r"].filter((s) => campo("fecha" + s));
   const temporizadores = {};
@@ -25,20 +23,6 @@
     caja.querySelector('[data-salida="error"]').textContent = error || "";
   }
 
-  // Rellena horas/minutos con la duración estimada si el administrador no las ha escrito a mano.
-  function estimar(sufijo) {
-    if (tipo !== "internacional") return;
-    const [origen, destino] = ruta(sufijo);
-    const minutos = estimadas[origen + "|" + destino];
-    const horas = campo("horas" + sufijo), mins = campo("minutos" + sufijo);
-    if (!minutos || !horas || !mins) return;
-    if ((horas.value === "" && mins.value === "") || horas.dataset.auto === "1") {
-      horas.value = Math.floor(minutos / 60);
-      mins.value = minutos % 60;
-      horas.dataset.auto = "1";
-    }
-  }
-
   function calcular(sufijo) {
     clearTimeout(temporizadores[sufijo]);
     temporizadores[sufijo] = setTimeout(async function () {
@@ -53,8 +37,6 @@
         if (!origen || !destino) return mostrar(sufijo, "—", "—", "Elige el origen y el destino.");
         p.set("origen", origen);
         p.set("destino", destino);
-        p.set("horas", campo("horas" + sufijo).value);
-        p.set("minutos", campo("minutos" + sufijo).value);
       }
       try {
         const r = await fetch(url + "?" + p.toString(), { headers: { Accept: "application/json" } });
@@ -68,21 +50,17 @@
   }
 
   sufijos.forEach(function (sufijo) {
-    ["fecha", "hora_salida", "hora_llegada", "horas", "minutos"].forEach(function (nombre) {
+    ["fecha", "hora_salida", "hora_llegada"].forEach(function (nombre) {
       const el = campo(nombre + sufijo);
       if (!el) return;
-      el.addEventListener("input", function () {
-        if (nombre === "horas" || nombre === "minutos") campo("horas" + sufijo).dataset.auto = "0";
-        calcular(sufijo);
-      });
+      el.addEventListener("input", function () { calcular(sufijo); });
     });
-    estimar(sufijo);
     calcular(sufijo);
   });
 
   ["origen", "destino"].forEach(function (nombre) {
     const el = campo(nombre);
-    if (el) el.addEventListener("change", function () { sufijos.forEach(function (s) { estimar(s); calcular(s); }); });
+    if (el) el.addEventListener("change", function () { sufijos.forEach(calcular); });
   });
 
   // La caja del regreso solo se muestra si se programa el regreso.

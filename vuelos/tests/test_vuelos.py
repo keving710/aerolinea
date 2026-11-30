@@ -27,7 +27,7 @@ class Base(TestCase):
 
     def internacional(self, **extra):
         datos = {"origen": "Bogotá", "destino": "Madrid", "fecha": fecha_futura(),
-                 "hora_salida": "18:00", "horas": 9, "minutos": 30, "costo_persona": "3500000"}
+                 "hora_salida": "18:00", "costo_persona": "3500000"}
         datos.update(extra)
         return self.client.post(reverse("vuelos:nuevo_internacional"), datos)
 
@@ -94,30 +94,33 @@ class HU12HU13Internacional(Base):
         self.internacional()
         v = Vuelo.objects.get()
         self.assertEqual(v.capacidad, 250)
-        self.assertEqual(v.duracion_minutos, 570)
-        self.assertEqual(v.llegada - v.salida, timedelta(minutes=570))
+        self.assertEqual(v.duracion_minutos, 615)
+        self.assertEqual(v.llegada - v.salida, timedelta(minutes=615))
 
     def test_llegada_en_hora_local_del_destino(self):
-        # Bogotá 2027-01-15 10:00 + 9 h -> Madrid 16/01 01:00 (invierno)
-        self.internacional(fecha="2027-01-15", hora_salida="10:00", horas=9, minutos=0)
-        self.assertEqual(Vuelo.objects.get().llegada_local, "16/01/2027 01:00")
+        # Bogotá 2027-01-15 10:00 + 10 h 15 min (ruta estimada) -> Madrid 16/01 02:15 (invierno)
+        self.internacional(fecha="2027-01-15", hora_salida="10:00")
+        self.assertEqual(Vuelo.objects.get().llegada_local, "16/01/2027 02:15")
 
     def test_horario_de_verano_de_madrid(self):
-        self.internacional(fecha="2027-07-15", hora_salida="10:00", horas=9, minutos=0)
-        self.assertEqual(Vuelo.objects.get().llegada_local, "16/07/2027 02:00")
+        self.internacional(fecha="2027-07-15", hora_salida="10:00")
+        self.assertEqual(Vuelo.objects.get().llegada_local, "16/07/2027 03:15")
 
     def test_rutas_no_permitidas(self):
         self.internacional(origen="Arauca")
         self.internacional(destino="Tokio")
         self.assertEqual(Vuelo.objects.count(), 0)
 
-    def test_duracion_cero(self):
-        self.internacional(horas=0, minutos=0)
-        self.assertEqual(Vuelo.objects.count(), 0)
+    def test_el_formulario_internacional_no_pide_duracion(self):
+        r = self.client.get(reverse("vuelos:nuevo_internacional"))
+        for campo in ("horas", "minutos", "horas_r", "minutos_r"):
+            self.assertNotIn(campo, r.context["form"].fields)
+        self.internacional(horas=1, minutos=1)  # Un valor enviado a mano se ignora.
+        self.assertEqual(Vuelo.objects.get().duracion_minutos, 615)
 
     def test_ida_y_regreso_vinculados(self):
         self.internacional(con_regreso="on", fecha_r=fecha_futura(40), hora_salida_r="12:00",
-                           horas_r=10, minutos_r=0, costo_persona_r="3400000")
+                           costo_persona_r="3400000")
         ida, regreso = Vuelo.objects.order_by("id")
         self.assertEqual((regreso.origen, regreso.destino), ("Madrid", "Bogotá"))
         self.assertEqual(regreso.vuelo_ida, ida)
@@ -125,7 +128,7 @@ class HU12HU13Internacional(Base):
 
     def test_regreso_antes_de_la_llegada_se_rechaza(self):
         self.internacional(con_regreso="on", fecha_r=fecha_futura(30), hora_salida_r="00:00",
-                           horas_r=10, minutos_r=0, costo_persona_r="3400000")
+                           costo_persona_r="3400000")
         self.assertEqual(Vuelo.objects.count(), 0)
 
     def test_regreso_incompleto_se_rechaza(self):
@@ -136,12 +139,12 @@ class HU12HU13Internacional(Base):
         self.internacional()
         ida = Vuelo.objects.get()
         r = self.client.post(reverse("vuelos:regreso", args=[ida.codigo]), {
-            "fecha": fecha_futura(45), "hora_salida": "09:00", "horas": 10, "minutos": 0, "costo_persona": "3300000"})
+            "fecha": fecha_futura(45), "hora_salida": "09:00", "costo_persona": "3300000"})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(Vuelo.objects.count(), 2)
         # Segundo intento: ya tiene regreso.
         self.client.post(reverse("vuelos:regreso", args=[ida.codigo]), {
-            "fecha": fecha_futura(50), "hora_salida": "09:00", "horas": 10, "minutos": 0, "costo_persona": "1"})
+            "fecha": fecha_futura(50), "hora_salida": "09:00", "costo_persona": "1"})
         self.assertEqual(Vuelo.objects.count(), 2)
 
     def test_regreso_no_aplica_a_nacionales(self):

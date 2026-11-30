@@ -73,10 +73,6 @@ class DuracionAutomatica(Base):
         self.assertEqual(r.status_code, 302)
         self.assertEqual(Vuelo.objects.get().duracion_minutos, reglas.duracion_estimada("Bogotá", "Madrid"))
 
-    def test_internacional_respeta_la_duracion_ajustada(self):
-        self.client.post(reverse("vuelos:nuevo_internacional"), self.internacional(horas=9, minutos=45))
-        self.assertEqual(Vuelo.objects.get().duracion_minutos, 585)
-
     def test_regreso_sin_duracion_usa_la_estimada(self):
         self.client.post(reverse("vuelos:nuevo_internacional"), self.internacional(
             con_regreso="on", fecha_r=self.fecha + timedelta(days=7), hora_salida_r="12:00", costo_persona_r="3100000"))

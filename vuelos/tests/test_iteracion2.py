@@ -140,17 +140,17 @@ class Iteracion2Tests(TestCase):
 
     def test_edicion_internacional_y_vinculos(self):
         self.client.post(reverse("vuelos:nuevo_internacional"), {"origen": "Bogotá", "destino": "Madrid",
-            "fecha": self.fecha, "hora_salida": "18:00", "horas": 9, "minutos": 0, "costo_persona": "3000000",
+            "fecha": self.fecha, "hora_salida": "18:00", "costo_persona": "3000000",
             "con_regreso": "on", "fecha_r": self.fecha + timedelta(days=10), "hora_salida_r": "10:00",
-            "horas_r": 10, "minutos_r": 0, "costo_persona_r": "3100000"})
+            "costo_persona_r": "3100000"})
         ida = Vuelo.objects.get(tipo="internacional", vuelo_ida__isnull=True)
         regreso = ida.vuelo_regreso
         data = {"origen": "Bogotá", "destino": "Madrid", "fecha": self.fecha, "hora_salida": "19:00",
-                "horas": 8, "minutos": 30, "costo_persona": "2900000"}
+                "costo_persona": "2900000"}
         ruta = reverse("vuelos:editar", args=[ida.codigo])
         self.assertEqual(self.client.post(ruta, data).status_code, 302)
         ida.refresh_from_db()
-        self.assertEqual(ida.duracion_minutos, 510)
+        self.assertEqual(ida.duracion_minutos, 615)
         self.assertContains(self.client.post(ruta, dict(data, destino="Miami")), "correspondencia")
         ruta_r = reverse("vuelos:editar", args=[regreso.codigo])
         data_r = dict(data, origen="Madrid", destino="Bogotá", fecha=self.fecha + timedelta(days=11))
