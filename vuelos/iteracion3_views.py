@@ -36,6 +36,8 @@ def promocion(request, codigo):
             else:
                 vuelo.descuento_porcentaje = descuento
                 vuelo.save(update_fields=["descuento_porcentaje"])
+                from noticias import servicios as noticias
+                noticias.publicar_promocion(vuelo)  # HU 21: sin acción adicional del administrador
                 messages.success(request, (f"Promoción de {descuento.normalize():f}% aplicada a {vuelo.cupos_disponibles} cupos disponibles. "
                                            f"Nuevo valor: COP {number_format(vuelo.costo_vigente, 0, force_grouping=True)} por persona.")
                                  if descuento > 0 else "Promoción retirada: el valor por persona volvió a su costo base.")

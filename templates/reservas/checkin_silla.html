@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Mapa de sillas · {{ t.vuelo.codigo }}{% endblock %}
+{% block contenido %}
+<a class="small" href="{% url 'reservas:checkin' %}{% if consulta %}?q={{ consulta|urlencode }}{% endif %}">&larr; Volver al check-in</a>
+<h1 class="h3 mt-2 mb-1">Mapa de sillas · {{ t.vuelo.codigo }}</h1>
+<p class="text-muted">{{ t.vuelo.origen }} → {{ t.vuelo.destino }} · {{ t.vuelo.salida_local }} · {{ t.nombre_completo }} · {{ t.get_clase_display }}, silla <strong>{{ t.silla }}</strong></p>
+
+{% if t.checkin_completado %}<div class="alert alert-success" role="status">Check-in completado. La silla ya no se puede cambiar.</div>
+{% elif motivo %}<div class="alert alert-warning" role="status">{{ motivo }}</div>
+{% else %}<div class="alert alert-info" role="status">Puedes cambiar de silla <strong>una sola vez</strong>, dentro de tu misma clase. Elige una silla disponible.</div>{% endif %}
+
+<ul class="list-inline small mb-3" aria-label="Leyenda">
+  <li class="list-inline-item"><span class="silla silla-disponible"></span> Disponible</li>
+  <li class="list-inline-item"><span class="silla silla-mia"></span> Tu silla</li>
+  <li class="list-inline-item"><span class="silla silla-reserva"></span> Otras de tu reserva</li>
+  <li class="list-inline-item"><span class="silla silla-ocupada"></span> Ocupada</li>
+  <li class="list-inline-item"><span class="silla silla-no_disponible"></span> Otra clase</li>
+</ul>
+
+<form method="post" class="mapa-sillas" aria-label="Mapa de sillas">
+  {% csrf_token %}<input type="hidden" name="q" value="{{ consulta }}">
+  {% for fila in mapa %}<div class="fila-sillas">{% for grupo in fila %}<div class="grupo-sillas">{% for s in grupo %}
+    {% if s.estado == 'disponible' and not motivo %}<button class="silla silla-disponible" type="submit" name="silla" value="{{ s.numero }}" aria-label="Elegir silla {{ s.numero }}"{% if s.primera %} data-primera{% endif %}>{{ s.numero }}</button>
+    {% else %}<span class="silla silla-{{ s.estado }}" role="img" aria-label="Silla {{ s.numero }}: {% if s.estado == 'mia' %}tu silla{% elif s.estado == 'reserva' %}de tu reserva{% elif s.estado == 'ocupada' %}ocupada{% elif s.estado == 'disponible' %}disponible{% else %}de otra clase{% endif %}">{{ s.numero }}</span>{% endif %}
+  {% endfor %}</div>{% endfor %}</div>{% endfor %}
+</form>
+{% endblock %}

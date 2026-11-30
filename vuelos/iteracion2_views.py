@@ -17,6 +17,9 @@ from .views import SOLO_ADMIN
 def busqueda(request):
     form = BusquedaForm(request.GET)
     vuelos = buscar(form.cleaned_data) if form.is_valid() else Vuelo.objects.none()
+    if form.is_valid():
+        from recomendaciones.servicios import registrar_busqueda
+        registrar_busqueda(request.user, form.cleaned_data)
     parametros = request.GET.copy()
     parametros.pop("page", None)
     return render(request, "vuelos/busqueda.html", {

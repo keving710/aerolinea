@@ -8,6 +8,6 @@
     <td>{{ t.get_clase_display }}<br>Silla {{ t.silla }}</td>
     <td class="text-end text-nowrap">${{ t.valor|floatformat:"0g" }}</td>
     <td>{% if t.estado == 'activo' %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Cancelado</span>{% if t.motivo_cancelacion %}<br><small>{{ t.motivo_cancelacion }}</small>{% endif %}{% endif %}</td>
-    <td>{% if t.estado == 'activo' %}{{ t.estado_checkin }}{% else %}—{% endif %}</td>
+    <td>{% if t.estado == 'activo' %}{{ t.estado_checkin }}{% if t.checkin_completado %}<br><a href="{% url 'reservas:pasabordo' t.pk %}" target="_blank" rel="noopener">Pasabordo PDF</a>{% elif reserva.estado == 'comprada' %}<br><a href="{% url 'reservas:checkin' %}">Hacer check-in</a>{% endif %}{% else %}—{% endif %}</td>
   </tr>{% endfor %}</tbody>
 </table></div>

@@ -108,8 +108,10 @@ class Tiquete(models.Model):
     contacto_nombre = models.CharField("nombre del contacto", max_length=120)
     contacto_telefono = models.CharField("teléfono del contacto", max_length=20)
 
-    # El check-in se implementa en la iteración 4; aquí solo se refleja su estado (HU 33).
+    # Check-in (HU 40–45). Solo se permite un cambio de silla por tiquete y ninguno tras completar el check-in.
     checkin_completado = models.BooleanField(default=False)
+    checkin_en = models.DateTimeField(null=True, blank=True)
+    silla_cambiada = models.BooleanField(default=False)
     reubicado_desde = models.ForeignKey("vuelos.Vuelo", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     motivo_cancelacion = models.CharField(max_length=120, blank=True)
 
@@ -130,6 +132,12 @@ class Tiquete(models.Model):
     @property
     def estado_checkin(self):
         return "Completado" if self.checkin_completado else "Pendiente"
+
+    @property
+    def motivo_checkin(self):
+        """Motivo por el que no se puede hacer check-in ahora ('' si sí se puede)."""
+        from . import checkin
+        return checkin.motivo_no_permitido(self)
 
     def __str__(self):
         return f"{self.reserva.codigo} · {self.nombre_completo} · {self.vuelo.codigo} · silla {self.silla}"

@@ -65,6 +65,9 @@ INSTALLED_APPS = [
     "vuelos",
     "finanzas",
     "reservas",
+    "noticias",
+    "recomendaciones",
+    "chatbot",
 ]
 
 MIDDLEWARE = [
@@ -94,6 +97,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "usuarios.context_processors.estado_perfil",
+                "noticias.context_processors.mensajeria",
             ],
         },
     },

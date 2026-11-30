@@ -85,3 +85,23 @@ footer.pie { color: #6b7a8c; font-size: .85rem; text-align: center; padding: 1.5
 @media (max-width: 575px) { .hero { padding: 2rem 1.25rem; } .datos-vuelo { font-size: .85rem; } }
 .imagen-vuelo-grande { height: 240px; }
 .calculo-vuelo .dato b { font-size: 1.05rem; }
+
+/* Mapa de sillas (HU 43) */
+.mapa-sillas { display: inline-block; padding: 1rem; background: #fff; border: 1px solid #d6dee8; border-radius: 1rem; max-width: 100%; overflow-x: auto; }
+.fila-sillas { display: flex; gap: 1.2rem; margin-bottom: .3rem; }
+.grupo-sillas { display: flex; gap: .3rem; }
+.silla { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; border-radius: .45rem; border: 2px solid transparent; font-size: .72rem; font-weight: 600; padding: 0; vertical-align: middle; }
+.silla-disponible { background: #e6f4ea; border-color: #2e7d32; color: #1b5e20; cursor: pointer; }
+button.silla-disponible:hover, button.silla-disponible:focus-visible { background: #2e7d32; color: #fff; outline: 3px solid #1b5e2055; }
+.silla-mia { background: #1d6fd1; color: #fff; border-color: #0d3b66; }
+.silla-reserva { background: #fff3cd; border-color: #b8860b; color: #6b4e00; }
+.silla-ocupada { background: #e0e3e7; color: #6c757d; border-color: #b8bec6; text-decoration: line-through; }
+.silla-no_disponible { background: #fff; color: #9aa4af; border: 2px dashed #c4cbd3; }
+
+/* Asistente virtual (HU 49) */
+.chat-historial { max-height: 55vh; overflow-y: auto; }
+.chat-fila { display: flex; margin-bottom: .75rem; }
+.chat-fila.chat-yo { justify-content: flex-end; }
+.chat-burbuja { max-width: 80%; padding: .6rem .9rem; border-radius: 1rem; background: #eef3f9; }
+.chat-yo .chat-burbuja { background: #dbeafe; }
+.chat-flotante { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; border-radius: 50%; width: 3.4rem; height: 3.4rem; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px #0003; }

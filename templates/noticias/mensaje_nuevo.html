@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block titulo %}Nuevo mensaje{% endblock %}
+{% block contenido %}<div class="tarjeta tarjeta-form p-4 p-md-5">
+<div class="icono-titulo" aria-hidden="true"><i class="bi bi-chat-dots"></i></div><h1 class="h3">Escribir a los administradores</h1>
+<form method="post" novalidate>{% csrf_token %}{% include "_form.html" %}<button class="btn btn-primary w-100 mt-4">Enviar mensaje</button></form>
+<a class="btn btn-link mt-3" href="{% url 'noticias:mensajes' %}">Volver a mis mensajes</a></div>{% endblock %}

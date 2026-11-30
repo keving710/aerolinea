@@ -6,3 +6,4 @@ Pillow>=10.4
 tzdata
 cloudinary>=1.40
 django-cloudinary-storage>=0.3.0
+reportlab>=4.0

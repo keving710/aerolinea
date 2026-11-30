@@ -8,7 +8,7 @@ class PreservacionIteracion1Tests(TransactionTestCase):
     def test_migracion_conserva_vuelo_existente(self):
         executor = MigrationExecutor(connection)
         nuevas = executor.loader.graph.leaf_nodes()
-        anterior = [nodo for nodo in nuevas if nodo[0] not in ("vuelos", "reservas")] + [("vuelos", "0002_alter_vuelo_estado")]
+        anterior = [nodo for nodo in nuevas if nodo[0] not in ("vuelos", "reservas", "noticias")] + [("vuelos", "0002_alter_vuelo_estado")]
         try:
             executor.migrate(anterior)
             apps = executor.loader.project_state(anterior).apps

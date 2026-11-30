@@ -34,7 +34,11 @@ PASOS_INICIO = [
 
 def inicio(request):
     from vuelos.catalogo import disponibles
-    return render(request, "inicio.html", {"vuelos": disponibles()[:6]})
+    contexto = {"vuelos": disponibles()[:6]}
+    if request.user.is_authenticated and request.user.es_cliente:
+        from recomendaciones.servicios import recomendar
+        contexto["recomendaciones"] = recomendar(request.user, 3)
+    return render(request, "inicio.html", contexto)
 
 
 def acceso_restringido(request, exception=None):
