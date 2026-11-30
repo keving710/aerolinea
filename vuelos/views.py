@@ -1,14 +1,14 @@
 from datetime import date, datetime, time
 
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET
 
 from usuarios.models import Usuario
 from usuarios.permisos import rol_requerido
 
-from . import reglas
+from . import portada as portada_svg, reglas
 from .forms import RegresoForm, VueloInternacionalForm, VueloNacionalForm
 from .models import Consecutivo, Vuelo
 
@@ -123,3 +123,26 @@ def calcular(request):
         llegada_texto = reglas.formatear(llegada_utc, reglas.zona_de(destino))
 
     return JsonResponse({"minutos": minutos, "duracion": reglas.formatear_duracion(minutos), "llegada": llegada_texto})
+
+
+def ruta_valida(tipo, origen, destino):
+    """Solo se dibujan las rutas que el sistema permite crear (nacionales o internacionales, ida o regreso)."""
+    if tipo == Vuelo.Tipo.NACIONAL:
+        ciudades = reglas.CIUDADES_NACIONALES
+        return origen in ciudades and destino in ciudades and origen != destino
+    if tipo == Vuelo.Tipo.INTERNACIONAL:
+        ida = origen in reglas.ORIGENES_INTERNACIONALES and destino in reglas.DESTINOS_INTERNACIONALES
+        regreso = destino in reglas.ORIGENES_INTERNACIONALES and origen in reglas.DESTINOS_INTERNACIONALES
+        return ida or regreso
+    return False
+
+
+@require_GET
+def portada(request, tipo, origen, destino):
+    """Imagen de portada (SVG) de una ruta. Pública, igual que el catálogo."""
+    if not ruta_valida(tipo, origen, destino):
+        raise Http404("Ruta no válida.")
+    detalle = "Vuelo nacional" if tipo == Vuelo.Tipo.NACIONAL else "Vuelo internacional"
+    respuesta = HttpResponse(portada_svg.portada(origen, destino, detalle, 960, 360), content_type="image/svg+xml")
+    respuesta["Cache-Control"] = "public, max-age=86400"
+    return respuesta

@@ -77,7 +77,7 @@ class Iteracion2Tests(TestCase):
     def test_portada_publica_imagen_datos_y_detalle_sin_exponer_creador(self):
         self.client.logout()
         r = self.client.get(reverse("inicio"))
-        for texto in ("VU-00001", "Pereira", "Bogotá", "08:00", "09:00", "150", "vuelo-nacional.svg", "1 h 00 min"):
+        for texto in ("VU-00001", "Pereira", "Bogotá", "08:00", "09:00", "150", "/vuelos/portada/nacional/", "1 h 00 min"):
             self.assertContains(r, texto)
         r = self.client.get(reverse("vuelos:publico", args=[self.vuelo.codigo]))
         self.assertEqual(r.status_code, 200)

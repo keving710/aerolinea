@@ -167,14 +167,14 @@ class Vuelo(models.Model):
                 return self.imagen.url
             except ValueError:
                 pass
-        from django.templatetags.static import static
-        return static(self.imagen_catalogo)
+        from django.urls import reverse
+        return reverse("vuelos:portada", args=[self.tipo, self.origen, self.destino])
 
     @property
     def imagen_alt(self):
         if self.imagen:
             return f"Imagen del vuelo {self.origen} – {self.destino}"
-        return f"Ilustración de un vuelo {self.get_tipo_display().lower()}"
+        return f"Vuelo de {self.origen} a {self.destino}"
 
     # Zonas horarias locales de cada extremo.
     @property

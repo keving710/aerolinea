@@ -130,7 +130,7 @@ class ImagenDelVuelo(Base):
         self.client.post(reverse("vuelos:nuevo_nacional"), self.nacional())
         v = Vuelo.objects.get()
         self.assertFalse(v.imagen)
-        self.assertIn("img/vuelo-nacional.svg", v.imagen_url)
+        self.assertEqual(v.imagen_url, reverse("vuelos:portada", args=["nacional", v.origen, v.destino]))
 
     def test_imagen_elegida_se_muestra_en_portada_busqueda_y_detalles(self):
         r = self.client.post(reverse("vuelos:nuevo_nacional"), self.nacional(imagen=imagen()))
