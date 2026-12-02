@@ -5,4 +5,5 @@
 {% if recomendaciones %}<section class="mb-5" aria-labelledby="rec"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div><h2 class="h3 mb-1" id="rec">Recomendado para ti</h2><p class="text-muted mb-0">Según tus compras y búsquedas recientes.</p></div><a href="{% url 'recomendaciones:lista' %}">Ver más recomendaciones</a></div>{% include "recomendaciones/_bloque.html" %}</section>{% endif %}
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><div><h2 class="h3 mb-1">Vuelos programados</h2><p class="text-muted mb-0">Próximas salidas con cupos disponibles.</p></div><a href="{% url 'vuelos:busqueda' %}">Ver todos los vuelos</a></div>
 {% include "vuelos/_tarjetas.html" %}
+{% if hay_mas_vuelos %}<div class="text-center mt-4"><a class="btn btn-primary btn-lg px-5" href="{% url 'vuelos:busqueda' %}"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Ver más vuelos</a></div>{% endif %}
 {% endblock %}
