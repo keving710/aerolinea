@@ -33,7 +33,9 @@ class BusquedaForm(forms.Form):
     @property
     def avanzada_abierta(self):
         """La búsqueda avanzada se muestra desplegada si ya se usó algún filtro avanzado o alguno tiene errores."""
-        return any(self.data.get(c.name) or c.errors for c in self.campos_avanzados())
+        por_defecto = {"orden": "salida"}   # el orden «Próxima salida» se envía siempre: no cuenta como filtro usado
+        return any((self.data.get(c.name) not in (None, "", por_defecto.get(c.name))) or c.errors
+                   for c in self.campos_avanzados())
 
     def clean(self):
         d = super().clean()

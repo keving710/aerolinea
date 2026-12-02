@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from . import reglas
-from .catalogo import buscar, disponibles
+from .catalogo import alternativas, buscar, disponibles
 from .iteracion2_forms import BusquedaForm, formulario_edicion, validar_vinculos
 from .models import Vuelo
 from .views import SOLO_ADMIN
@@ -22,10 +22,22 @@ def busqueda(request):
         registrar_busqueda(request.user, form.cleaned_data)
     parametros = request.GET.copy()
     parametros.pop("page", None)
-    return render(request, "vuelos/busqueda.html", {
-        "form": form, "page_obj": Paginator(vuelos, 9).get_page(request.GET.get("page")),
-        "parametros": parametros.urlencode(),
-    })
+    contexto = {"form": form, "page_obj": Paginator(vuelos, 9).get_page(request.GET.get("page")),
+                "parametros": parametros.urlencode()}
+    datos = form.cleaned_data if form.is_valid() else {}
+    if form.is_valid() and not vuelos.exists() and (datos.get("fecha") or datos.get("hora")):
+        otras = alternativas(datos)
+        if otras:
+            por_fecha = bool(datos.get("fecha"))
+            contexto.update({
+                "alternativas": otras,
+                "aviso_alternativas": ("En la fecha que buscaste no coincide ningún vuelo, pero tenemos disponibles en otras "
+                                       "fechas que te pueden interesar." if por_fecha else
+                                       "A esa hora no coincide ningún vuelo, pero tenemos disponibles en otros horarios "
+                                       "que te pueden interesar."),
+                "titulo_alternativas": "Otras fechas disponibles" if por_fecha else "Otros horarios disponibles",
+            })
+    return render(request, "vuelos/busqueda.html", contexto)
 
 
 @require_http_methods(["GET"])

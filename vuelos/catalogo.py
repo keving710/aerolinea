@@ -46,3 +46,17 @@ def buscar(datos):
     # El precio que se ordena y filtra es el vigente, con la promoción aplicada (HU 16).
     orden = {"costo_persona": "costo_vigente"}.get(datos.get("orden"), datos.get("orden") or "salida")
     return qs.order_by(orden, "pk")
+
+
+def alternativas(datos, limite=6):
+    """Vuelos que cumplen todo lo buscado salvo la fecha y la hora, para ofrecer cuando esa fecha u hora no tiene vuelos.
+    Con fecha se muestran primero los más cercanos a ella (antes o después)."""
+    sin_fecha = {k: v for k, v in datos.items() if k not in ("fecha", "hora")}
+    qs = buscar(sin_fecha)
+    fecha = datos.get("fecha")
+    if not fecha:
+        return list(qs[:limite])
+    referencia = timezone.make_aware(datetime.combine(fecha, time.min), reglas.TZ_COLOMBIA)
+    despues = list(qs.filter(salida__gte=referencia).order_by("salida", "pk")[:limite])
+    antes = list(qs.filter(salida__lt=referencia).order_by("-salida", "pk")[:limite])
+    return sorted(despues + antes, key=lambda v: abs(v.salida - referencia))[:limite]
