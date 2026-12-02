@@ -67,14 +67,25 @@ class VentanaTests(BaseCheckin):
 class BusquedaTests(BaseCheckin):
     def test_por_codigo_y_por_documento(self):
         r = self.comprar([viajero("777")])
-        self.assertEqual(checkin.buscar_rapido(r.codigo.lower()).count(), 1)
-        self.assertEqual(checkin.buscar_rapido("777").count(), 1)
-        self.assertEqual(checkin.buscar_rapido("inexistente").count(), 0)
+        self.assertEqual(checkin.buscar_rapido(r.codigo.lower(), "perez").count(), 1)   # sin tilde ni mayúsculas
+        self.assertEqual(checkin.buscar_rapido("777", "PÉREZ").count(), 1)
+        self.assertEqual(checkin.buscar_rapido("inexistente", "Pérez").count(), 0)
+
+    def test_sin_apellido_o_con_apellido_equivocado_no_hay_resultados(self):
+        r = self.comprar([viajero("777")])
+        for apellido in ("", " ", "x", "Gómez"):
+            self.assertEqual(checkin.buscar_rapido(r.codigo, apellido).count(), 0)
+            self.assertEqual(checkin.buscar_rapido("777", apellido).count(), 0)
+
+    def test_con_codigo_basta_el_apellido_de_un_viajero_y_trae_todo_el_grupo(self):
+        r = self.comprar([viajero("1"), viajero("2", "Luis", "Gómez")])
+        self.assertEqual(checkin.buscar_rapido(r.codigo, "Gómez").count(), 2)
+        self.assertEqual(checkin.buscar_rapido("2", "Pérez").count(), 0)  # por documento debe coincidir ese viajero
 
     def test_tiquete_cancelado_no_aparece(self):
         t = self.tiquete(viajeros=[viajero("888")])
         Tiquete.objects.filter(pk=t.pk).update(estado="cancelado")
-        self.assertEqual(checkin.buscar_rapido("888").count(), 0)
+        self.assertEqual(checkin.buscar_rapido("888", "Pérez").count(), 0)
 
     def test_mis_tiquetes_solo_comprados(self):
         self.comprar([viajero("1")])
@@ -164,12 +175,29 @@ class VistasTests(BaseCheckin):
     def test_panel_busqueda_y_completar(self):
         t = self.tiquete(viajeros=[viajero("555")])
         self.client.force_login(self.otro)
-        r = self.client.get(reverse("reservas:checkin"), {"q": "555"})
+        r = self.client.get(reverse("reservas:checkin"), {"q": "555", "apellido": "Pérez"})
         self.assertContains(r, "Listo para check-in")
-        r = self.client.post(reverse("reservas:checkin_completar"), {"tiquetes": [t.pk], "q": "555"}, follow=True)
+        r = self.client.post(reverse("reservas:checkin_completar"), {"tiquetes": [t.pk], "q": "555", "apellido": "Pérez"}, follow=True)
         self.assertContains(r, "Check-in completado")
         t.refresh_from_db()
         self.assertTrue(t.checkin_completado)
+
+    def test_busqueda_rapida_sin_apellido_pide_el_apellido(self):
+        self.tiquete(viajeros=[viajero("555")])
+        self.client.force_login(self.otro)
+        r = self.client.get(reverse("reservas:checkin"), {"q": "555"})
+        self.assertContains(r, "Escribe también el apellido")
+        self.assertNotContains(r, "Listo para check-in")
+        r = self.client.get(reverse("reservas:checkin"), {"q": "555", "apellido": "Otro"})
+        self.assertContains(r, "No encontramos tiquetes")
+
+    def test_apellido_equivocado_no_permite_completar_ni_cambiar_silla(self):
+        t = self.tiquete(viajeros=[viajero("555")])
+        self.client.force_login(self.otro)
+        self.client.post(reverse("reservas:checkin_completar"), {"tiquetes": [t.pk], "q": "555", "apellido": "Otro"})
+        self.assertEqual(self.client.get(reverse("reservas:checkin_silla", args=[t.pk]), {"q": "555", "apellido": "Otro"}).status_code, 404)
+        t.refresh_from_db()
+        self.assertFalse(t.checkin_completado)
 
     def test_no_se_gestiona_tiquete_ajeno_sin_codigo(self):
         t = self.tiquete()

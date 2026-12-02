@@ -4,7 +4,7 @@
 <div class="d-flex flex-column gap-2 mb-4">
 {% for m in mensajes %}
   <div class="p-3 rounded-3 {% if m.de_administrador %}bg-primary-subtle align-self-start{% else %}bg-light align-self-end{% endif %}" style="max-width:85%">
-    <div class="small fw-semibold">{% if m.de_administrador %}Administrador{% else %}{{ m.autor.nombre_completo }}{% endif %} · <span class="text-muted fw-normal">{{ m.creado_en|date:"d/m/Y H:i" }}</span></div>
+    <div class="small fw-semibold">{% if m.de_administrador %}{{ m.autor.nombre_completo }} · Administrador{% else %}{{ m.autor.nombre_completo }}{% endif %} · <span class="text-muted fw-normal">{{ m.creado_en|date:"d/m/Y H:i" }}</span></div>
     <div style="white-space:pre-wrap">{{ m.texto }}</div></div>
 {% endfor %}
 </div>

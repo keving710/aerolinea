@@ -1,6 +1,6 @@
 {# Tabla seleccionable de tiquetes para check-in. Contexto: filas, consulta #}
 <form method="post" action="{% url 'reservas:checkin_completar' %}">
-  {% csrf_token %}<input type="hidden" name="q" value="{{ consulta }}">
+  {% csrf_token %}<input type="hidden" name="q" value="{{ consulta }}"><input type="hidden" name="apellido" value="{{ apellido }}">
   <div class="table-responsive"><table class="table align-middle mb-3">
     <caption class="visually-hidden">Tiquetes disponibles para check-in</caption>
     <thead><tr><th scope="col"><span class="visually-hidden">Elegir</span></th><th scope="col">Vuelo</th><th scope="col">Viajero</th><th scope="col">Silla</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead>
@@ -11,7 +11,7 @@
       <td>{{ t.get_clase_display }}<br>Silla {{ t.silla }}</td>
       <td>{% if t.checkin_completado %}<span class="badge text-bg-success">Check-in completado</span>{% elif f.motivo %}<span class="badge text-bg-secondary">No disponible</span><br><small class="text-muted">{{ f.motivo }}</small>{% else %}<span class="badge text-bg-primary">Listo para check-in</span>{% endif %}</td>
       <td class="text-nowrap">
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'reservas:checkin_silla' t.pk %}{% if consulta %}?q={{ consulta|urlencode }}{% endif %}"><i class="bi bi-grid-3x3-gap me-1" aria-hidden="true"></i>Mapa de sillas</a>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'reservas:checkin_silla' t.pk %}{{ qs }}"><i class="bi bi-grid-3x3-gap me-1" aria-hidden="true"></i>Mapa de sillas</a>
         {% if t.checkin_completado %}<a class="btn btn-sm btn-primary" href="{% url 'reservas:pasabordo' t.pk %}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Pasabordo</a>{% endif %}
       </td>
     </tr>{% endwith %}{% endfor %}</tbody>

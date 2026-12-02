@@ -105,3 +105,14 @@ button.silla-disponible:hover, button.silla-disponible:focus-visible { backgroun
 .chat-burbuja { max-width: 80%; padding: .6rem .9rem; border-radius: 1rem; background: #eef3f9; }
 .chat-yo .chat-burbuja { background: #dbeafe; }
 .chat-flotante { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; border-radius: 50%; width: 3.4rem; height: 3.4rem; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px #0003; }
+
+/* Panel flotante del asistente */
+.chat-panel { position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 1031; width: 380px; max-width: calc(100vw - 2rem); height: 560px; max-height: 76vh; display: flex; flex-direction: column; background: #fff; border-radius: 1rem; overflow: hidden; box-shadow: 0 10px 34px #0004; border: 1px solid #d6dee8; }
+.chat-panel[hidden] { display: none; }
+.chat-panel-barra { display: flex; justify-content: space-between; align-items: center; padding: .6rem .9rem; background: #0d3b66; color: #fff; font-weight: 600; }
+.chat-panel iframe { flex: 1; border: 0; width: 100%; }
+.chat-embebido { background: #fff; }
+.chat-embebido .chat-historial { max-height: calc(100vh - 150px); min-height: 40vh; }
+
+/* Los enlaces de la barra no se parten en varias líneas */
+.barra .nav-link { white-space: nowrap; }

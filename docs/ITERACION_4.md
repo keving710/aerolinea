@@ -9,7 +9,7 @@ $env:DEBUG = "1"
 python manage.py migrate
 python manage.py cargar_clientes_demo      # usuarios y datos de prueba (clave Demo2026!)
 python manage.py runserver
-python manage.py test                      # 310 pruebas
+python manage.py test
 ```
 
 `cliente_demo` ya tiene: suscripción a noticias, una promoción publicada, 2 tiquetes con el check-in abierto
@@ -25,7 +25,7 @@ python manage.py test                      # 310 pruebas
 | 22 | Promociones solo para suscritos | `noticias.servicios.puede_ver_promociones` |
 | 23 | Mensajes cliente ↔ administradores, con las conversaciones derivadas del chatbot | `/noticias/mensajes/` |
 | 40 | Elegibilidad y ventana de check-in con el motivo si no se puede | `reservas/checkin.py::motivo_no_permitido` |
-| 41 | Check-in rápido por código de reserva o documento | `/reservas/checkin/` |
+| 41 | Check-in rápido por código de reserva o documento, más el apellido de un viajero | `/reservas/checkin/` |
 | 42 | Mis tiquetes, check-in individual o grupal; primer viajero autocompletado con el perfil | `/reservas/checkin/` · `reservas/views.py` |
 | 43 | Mapa gráfico de sillas (disponible / tuya / de tu reserva / ocupada / otra clase) | `/reservas/checkin/silla/<id>/` |
 | 44 | Cambio de silla: misma clase, **un solo cambio**, bloqueado tras el check-in | `checkin.cambiar_silla` |
@@ -48,8 +48,8 @@ python manage.py test                      # 310 pruebas
   (con alias como «Cartagena») y fechas (`2026-12-20` o `20/12/2026`). Es predecible y se puede sustentar.
 - **Textos de las preguntas frecuentes** (`chatbot/faq.py`): son editables. En equipaje el sistema no define
   políticas, así que la respuesta es general y remite a un administrador.
-- **Check-in rápido**: por especificación, cualquier cliente autenticado que conozca un código de reserva o un
-  documento puede hacer el check-in de esos tiquetes (y cambiar la silla); el PDF solo lo descarga el dueño de la compra.
+- **Check-in rápido**: cualquier cliente autenticado que conozca un código de reserva o un
+  documento Y el apellido de un viajero puede hacer el check-in de esos tiquetes (ver docs/MEJORAS.md); el PDF solo lo descarga el dueño de la compra.
 - Los correos se imprimen en consola salvo que se configure `EMAIL_HOST`. El PDF usa `reportlab`.
 - Recomendaciones: puntaje por coincidencia con compras (destino 3, origen 2, tipo 1) y búsquedas recientes
   (destino 2, origen 1); no se recomiendan vuelos en los que el cliente ya tiene tiquetes.

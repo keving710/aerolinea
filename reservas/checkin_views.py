@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpResponse
+from urllib.parse import urlencode
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -21,9 +23,14 @@ def _fila(tiquete):
             "silla_motivo": checkin.puede_cambiar_silla(tiquete)}
 
 
-def _tiquete_gestionable(request, pk, consulta=""):
-    """Un tiquete propio o encontrado con el código/documento de la búsqueda rápida."""
-    tiquete = checkin.autorizados(request.user, [pk], consulta).first()
+def _qs(consulta, apellido):
+    """Parámetros de la búsqueda rápida para conservarla entre páginas."""
+    return "?" + urlencode({"q": consulta, "apellido": apellido}) if consulta else ""
+
+
+def _tiquete_gestionable(request, pk, consulta="", apellido=""):
+    """Un tiquete propio o encontrado con el código/documento (y apellido) de la búsqueda rápida."""
+    tiquete = checkin.autorizados(request.user, [pk], consulta, apellido).first()
     if tiquete is None:
         raise Http404
     return tiquete
@@ -34,12 +41,16 @@ def _tiquete_gestionable(request, pk, consulta=""):
 def panel(request):
     """HU 42 + HU 41: mis tiquetes comprados y búsqueda rápida por código o documento."""
     consulta = (request.GET.get("q") or "").strip()
-    filas_q = None
-    if consulta:
-        filas_q = [_fila(t) for t in checkin.buscar_rapido(consulta)]
+    apellido = (request.GET.get("apellido") or "").strip()
+    filas_q, falta_apellido = None, False
+    if consulta and len(apellido) < 2:
+        falta_apellido = True
+    elif consulta:
+        filas_q = [_fila(t) for t in checkin.buscar_rapido(consulta, apellido)]
     filas = [_fila(t) for t in checkin.tiquetes_del_cliente(request.user)]
     return render(request, "reservas/checkin.html", {
-        "filas": filas, "consulta": consulta, "filas_q": filas_q,
+        "filas": filas, "consulta": consulta, "apellido": apellido, "filas_q": filas_q, "falta_apellido": falta_apellido,
+        "qs": _qs(consulta, apellido),
         "cierre": checkin.CIERRE_MINUTOS, "apertura": checkin.APERTURA_HORAS,
     })
 
@@ -50,8 +61,9 @@ def completar(request):
     """Check-in individual o grupal de los tiquetes marcados."""
     ids = request.POST.getlist("tiquetes")
     consulta = (request.POST.get("q") or "").strip()
-    destino = f"{reverse('reservas:checkin')}" + (f"?q={consulta}" if consulta else "")
-    permitidos = list(checkin.autorizados(request.user, ids, consulta).values_list("pk", flat=True))
+    apellido = (request.POST.get("apellido") or "").strip()
+    destino = reverse("reservas:checkin") + _qs(consulta, apellido)
+    permitidos = list(checkin.autorizados(request.user, ids, consulta, apellido).values_list("pk", flat=True))
     if not permitidos:
         messages.error(request, "Marca al menos un tiquete para hacer el check-in.")
         return redirect(destino)
@@ -69,7 +81,8 @@ def completar(request):
 def silla(request, pk):
     """HU 43–44: mapa de sillas y cambio de silla."""
     consulta = (request.GET.get("q") or request.POST.get("q") or "").strip()
-    tiquete = _tiquete_gestionable(request, pk, consulta)
+    apellido = (request.GET.get("apellido") or request.POST.get("apellido") or "").strip()
+    tiquete = _tiquete_gestionable(request, pk, consulta, apellido)
     if request.method == "POST":
         try:
             checkin.cambiar_silla(tiquete.pk, request.POST.get("silla"))
@@ -77,11 +90,10 @@ def silla(request, pk):
             messages.error(request, " ".join(e.messages))
         else:
             messages.success(request, "Silla actualizada. Recuerda que no podrás cambiarla de nuevo.")
-        url = reverse("reservas:checkin_silla", args=[tiquete.pk])
-        return redirect(url + (f"?q={consulta}" if consulta else ""))
+        return redirect(reverse("reservas:checkin_silla", args=[tiquete.pk]) + _qs(consulta, apellido))
     return render(request, "reservas/checkin_silla.html", {
         "t": tiquete, "mapa": checkin.mapa(tiquete), "motivo": checkin.puede_cambiar_silla(tiquete),
-        "consulta": consulta, "motivo_checkin": checkin.motivo_no_permitido(tiquete),
+        "consulta": consulta, "apellido": apellido, "qs": _qs(consulta, apellido), "motivo_checkin": checkin.motivo_no_permitido(tiquete),
     })
 
 

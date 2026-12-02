@@ -63,17 +63,30 @@ def _normalizar(texto):
     return re.sub(r"\s+", "", (texto or "").strip()).upper()
 
 
-def buscar_rapido(texto):
-    """HU 41: tiquetes vigentes de un código de reserva (RES-XXXXXXXX) o de un documento de viajero."""
-    clave = _normalizar(texto)
-    if not clave:
+def _sin_tildes(texto):
+    import unicodedata
+    base = unicodedata.normalize("NFD", (texto or "").strip().lower())
+    return " ".join("".join(c for c in base if unicodedata.category(c) != "Mn").split())
+
+
+def buscar_rapido(texto, apellido=""):
+    """HU 41: tiquetes vigentes de un código de reserva (RES-XXXXXXXX) o de un documento de viajero.
+
+    Como cualquier cliente puede usar la búsqueda, se exige además el apellido de un viajero de esa reserva
+    (o del titular del documento), sin importar tildes ni mayúsculas.
+    """
+    clave, apellido = _normalizar(texto), _sin_tildes(apellido)
+    if not clave or len(apellido) < 2:
         return Tiquete.objects.none()
     base = (Tiquete.objects.filter(estado=Tiquete.Estado.ACTIVO,
                                    reserva__estado__in=[Reserva.Estado.COMPRADA, Reserva.Estado.RESERVADA])
             .select_related("reserva", "vuelo").order_by("vuelo__salida", "pk"))
     if clave.startswith("RES-"):
-        return base.filter(reserva__codigo=clave)
-    return base.filter(documento__iexact=clave)
+        candidatos = base.filter(reserva__codigo=clave)
+        if not any(apellido in _sin_tildes(t.apellidos) for t in candidatos):
+            return Tiquete.objects.none()
+        return candidatos
+    return base.filter(pk__in=[t.pk for t in base.filter(documento__iexact=clave) if apellido in _sin_tildes(t.apellidos)])
 
 
 def tiquetes_del_cliente(cliente):
@@ -84,12 +97,12 @@ def tiquetes_del_cliente(cliente):
             .select_related("reserva", "vuelo").order_by("vuelo__salida", "pk"))
 
 
-def autorizados(cliente, ids, consulta=""):
+def autorizados(cliente, ids, consulta="", apellido=""):
     """Tiquetes que este cliente puede gestionar: los suyos o los que coinciden con el código/documento dado."""
     ids = [int(i) for i in ids if str(i).isdigit()]
     propios = Tiquete.objects.filter(pk__in=ids, reserva__cliente=cliente)
     if consulta:
-        propios = propios | buscar_rapido(consulta).filter(pk__in=ids)
+        propios = propios | buscar_rapido(consulta, apellido).filter(pk__in=ids)
     return propios.select_related("reserva", "vuelo").order_by("vuelo__salida", "pk").distinct()
 
 

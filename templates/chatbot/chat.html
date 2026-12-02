@@ -1,23 +1,25 @@
-{% extends "base.html" %}{% block titulo %}Asistente virtual{% endblock %}
+{% extends plantilla %}{% load static %}{% block titulo %}Asistente virtual{% endblock %}
 {% block contenido %}
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-  <div><h1 class="h3 mb-1"><i class="bi bi-chat-dots me-2" aria-hidden="true"></i>Asistente virtual</h1>
-    <p class="text-muted mb-0">Pregúntame por vuelos, compras y reservas, check-in o preguntas frecuentes. Escribe «administrador» para hablar con una persona.</p></div>
-  <form method="post" action="{% url 'chatbot:nueva' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Nueva conversación</button></form>
+  <div>{% if not embebido %}<h1 class="h3 mb-1"><i class="bi bi-chat-dots me-2" aria-hidden="true"></i>Asistente virtual</h1>
+    <p class="text-muted mb-0">Pregúntame por vuelos, compras y reservas, check-in o preguntas frecuentes. Escribe «administrador» para hablar con una persona.</p>{% else %}<h1 class="visually-hidden">Asistente virtual</h1>{% endif %}</div>
+  <form method="post" action="{% url 'chatbot:nueva' %}">{% csrf_token %}{% if embebido %}<input type="hidden" name="embebido" value="1">{% endif %}<button class="btn btn-outline-secondary btn-sm" type="submit">Nueva conversación</button></form>
 </div>
-<section class="tarjeta p-3 mb-3 chat-historial" aria-label="Conversación" aria-live="polite" tabindex="0">
+<section id="chat-historial" class="tarjeta p-3 mb-3 chat-historial" aria-label="Conversación" aria-live="polite" tabindex="0">
   {% for m in mensajes %}
     <div class="chat-fila {% if m.emisor == 'usuario' %}chat-yo{% endif %}"><div class="chat-burbuja">
       <span class="visually-hidden">{% if m.emisor == 'usuario' %}Tú{% else %}Asistente{% endif %}:</span>
       <div style="white-space:pre-line">{{ m.texto }}</div>
       {% if m.enlaces %}<div class="mt-2 d-flex flex-wrap gap-2">{% for e in m.enlaces %}<a class="btn btn-sm btn-outline-primary" href="{{ e.url }}">{{ e.texto }}</a>{% endfor %}</div>{% endif %}
+      {% if forloop.last and m.sugerencias %}<form method="post" class="chat-sugerencias mt-2 d-flex flex-wrap gap-2" aria-label="Respuestas sugeridas">{% csrf_token %}{% for sug in m.sugerencias %}<button class="btn btn-sm btn-outline-secondary rounded-pill" type="submit" name="texto" value="{{ sug }}">{{ sug }}</button>{% endfor %}</form>{% endif %}
       <small class="text-muted d-block mt-1">{{ m.creado|time:"H:i" }}</small>
     </div></div>
   {% empty %}<p class="text-muted mb-0">Hola, soy el asistente de la aerolínea. ¿En qué te ayudo? Por ejemplo: «vuelos de Pereira a Madrid», «¿cómo reservo?» o «¿cuál es el estado de mis compras?».</p>{% endfor %}
 </section>
-<form method="post" class="d-flex gap-2">{% csrf_token %}
+<form method="post" id="chat-form" class="d-flex gap-2">{% csrf_token %}
   <label class="visually-hidden" for="texto">Tu mensaje</label>
   <input class="form-control" id="texto" name="texto" maxlength="{{ max_texto }}" required autocomplete="off" autofocus placeholder="Escribe tu pregunta…">
   <button class="btn btn-primary" type="submit"><i class="bi bi-send me-1" aria-hidden="true"></i>Enviar</button>
 </form>
 {% endblock %}
+{% block scripts %}{{ block.super }}<script src="{% static 'js/chat.js' %}" defer></script>{% endblock %}

@@ -117,3 +117,99 @@ class ChatVistasTests(BaseReservas):
         r = self.client.get(reverse("chatbot:chat"))
         self.assertNotContains(r, "<script>alert(1)</script>")
         self.assertContains(r, "&lt;script&gt;")
+
+
+class ComprensionTests(BaseReservas):
+    def setUp(self):
+        super().setUp()
+        self.madrid = self.crear_vuelo(origen="Pereira", destino="Madrid", tipo="internacional", costo="3000000", dias=20)
+        self.chat = Chat.objects.create(usuario=self.cliente)
+
+    def preguntar(self, texto):
+        return motor.responder(self.cliente, self.chat, texto)
+
+    def test_corrige_errores_de_ortografia(self):
+        self.assertEqual(motor.corregir("Vuleos a Medelin"), "vuelos a medellin")
+        self.assertIn(self.madrid.codigo, self.preguntar("vuleos de Pereira a Madrdi").texto)
+        self.assertIn("1 hora", self.preguntar("¿puedo canselar mi compra?").texto)
+        self.assertIn("48 horas", self.preguntar("como hago el chekin").texto)
+
+    def test_sinonimos(self):
+        self.assertIn("1 hora", self.preguntar("quiero anular mi pasaje").texto)
+        self.assertIn("una sola vez", self.preguntar("cambiar mi puesto").texto)
+        self.assertIn(self.madrid.codigo, self.preguntar("viajes a Madrid").texto)
+        self.assertNotIn("sale", self.preguntar("estado de mis boletos").texto.split("\n")[0])  # va a «estado», no a vuelos
+
+    def test_no_cambia_palabras_normales(self):
+        for frase in ("quién ganó el partido de anoche", "cuando llueve hace frío", "el perro corre"):
+            self.assertEqual(motor.corregir(frase), motor._n(frase))
+
+    def test_saludo_y_preguntas_frecuentes(self):
+        r = self.preguntar("hola")
+        self.assertIn("asistente", r.texto)
+        self.assertEqual(r.sugerencias, motor.sugerir())
+        r = self.preguntar("preguntas frecuentes")
+        self.assertEqual(r.sugerencias, motor.SUGERENCIAS_FAQ)
+
+    def test_todas_las_sugerencias_tienen_respuesta_propia(self):
+        for sug in motor.SUGERENCIAS_BASE + motor.SUGERENCIAS_FAQ:
+            r = self.preguntar(sug)
+            self.assertNotIn("se sale de lo que puedo responder", r.texto, sug)
+
+    def test_botones_en_la_pagina_y_se_pueden_pulsar(self):
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("chatbot:chat"), {"texto": "hola"})
+        r = self.client.get(reverse("chatbot:chat"))
+        self.assertContains(r, 'name="texto" value="Buscar vuelos"')
+        self.client.post(reverse("chatbot:chat"), {"texto": "Preguntas frecuentes"})
+        self.assertContains(self.client.get(reverse("chatbot:chat")), "¿Cómo cancelo mi compra?")
+        # Solo el último mensaje del asistente muestra botones.
+        self.assertEqual(self.client.get(reverse("chatbot:chat")).content.decode().count('value="Buscar vuelos"'), 0)
+
+
+class ChatEnVivoTests(BaseReservas):
+    AJAX = {"HTTP_X_REQUESTED_WITH": "XMLHttpRequest"}
+
+    def test_respuesta_json_sin_recargar(self):
+        self.client.force_login(self.cliente)
+        r = self.client.post(reverse("chatbot:chat"), {"texto": "¿cómo reservo?"}, **self.AJAX)
+        self.assertEqual(r.status_code, 200)
+        datos = r.json()
+        self.assertIn("24 horas", datos["texto"])
+        self.assertTrue(datos["enlaces"])
+        self.assertTrue(datos["sugerencias"])
+        # El mensaje queda en el historial como en una carga normal.
+        self.assertContains(self.client.get(reverse("chatbot:chat")), "24 horas")
+        self.assertEqual(self.client.post(reverse("chatbot:chat"), {"texto": "  "}, **self.AJAX).status_code, 400)
+
+    def test_visitante_tambien_y_sin_ajax_redirige(self):
+        r = self.client.post(reverse("chatbot:chat"), {"texto": "hola"}, **self.AJAX)
+        self.assertIn("asistente", r.json()["texto"])
+        r = self.client.post(reverse("chatbot:chat") + "?embebido=1", {"texto": "hola"})
+        self.assertRedirects(r, reverse("chatbot:chat") + "?embebido=1")
+
+    def test_modo_panel_se_puede_incrustar_y_no_trae_la_barra(self):
+        r = self.client.get(reverse("chatbot:chat"), {"embebido": "1"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers.get("X-Frame-Options"), "SAMEORIGIN")
+        self.assertNotContains(r, "navbar")
+        self.assertContains(r, "js/chat.js")
+
+    def test_boton_flotante_solo_para_visitantes_y_clientes(self):
+        self.assertContains(self.client.get(reverse("inicio")), "chat-panel")
+        self.client.force_login(self.cliente)
+        self.assertContains(self.client.get(reverse("inicio")), "chat-panel")
+        self.client.force_login(self.admin)
+        self.assertNotContains(self.client.get(reverse("inicio")), "chat-panel")
+
+    def test_el_panel_no_se_expone_a_otros_sitios(self):
+        # Las demás páginas siguen sin poder incrustarse (X-Frame-Options por defecto).
+        self.assertEqual(self.client.get(reverse("inicio")).headers.get("X-Frame-Options"), "DENY")
+
+
+class SugerenciasPorDefectoTests(BaseReservas):
+    def test_toda_respuesta_trae_botones_salvo_la_derivacion(self):
+        chat = Chat.objects.create(usuario=self.cliente)
+        self.assertTrue(motor.responder(self.cliente, chat, "vuelos a Leticia").sugerencias)   # sin resultados
+        self.assertTrue(motor.responder(self.cliente, chat, "¿cuánto equipaje?").sugerencias)
+        self.assertEqual(motor.responder(self.cliente, chat, "quiero un asesor").sugerencias, [])

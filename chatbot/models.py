@@ -20,6 +20,7 @@ class ChatMensaje(models.Model):
     emisor = models.CharField(max_length=7, choices=Emisor.choices)
     texto = models.TextField(max_length=2000)
     enlaces = models.JSONField(default=list, blank=True)   # [{"texto": ..., "url": ...}]
+    sugerencias = models.JSONField(default=list, blank=True)  # botones de respuesta rápida (textos)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -1,6 +1,6 @@
 """Noticias automáticas, suscripción y mensajería."""
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 from django.utils.formats import number_format
 
@@ -61,9 +61,25 @@ def es_personal(usuario):
     return usuario.is_authenticated and (usuario.es_administrador or usuario.es_root)
 
 
-def conversaciones_de(usuario):
-    qs = Conversacion.objects.select_related("usuario")
-    return qs if es_personal(usuario) else qs.filter(usuario=usuario)
+def conversaciones_de(usuario, estado=""):
+    """Conversaciones visibles para `usuario`, anotadas con `ultimo_admin` (¿el último mensaje fue de un administrador?).
+
+    `estado`: "pendiente" (esperan respuesta de un administrador) o "respondida"; vacío trae todas.
+    """
+    ultimo = Mensaje.objects.filter(conversacion=OuterRef("pk")).order_by("-creado_en", "-pk").values("de_administrador")[:1]
+    qs = Conversacion.objects.select_related("usuario").annotate(ultimo_admin=Subquery(ultimo))
+    if not es_personal(usuario):
+        qs = qs.filter(usuario=usuario)
+    if estado == "pendiente":
+        qs = qs.filter(ultimo_admin=False)
+    elif estado == "respondida":
+        qs = qs.filter(ultimo_admin=True)
+    return qs
+
+
+def pendientes(usuario):
+    """Conversaciones que esperan respuesta de un administrador (solo para el personal)."""
+    return conversaciones_de(usuario, "pendiente").count() if es_personal(usuario) else 0
 
 
 def sin_leer(usuario):
@@ -89,7 +105,21 @@ def responder(conversacion, autor, texto):
     mensaje = Mensaje.objects.create(conversacion=conversacion, autor=autor, texto=texto.strip(),
                                      de_administrador=es_personal(autor))
     conversacion.save(update_fields=["actualizada_en"])
+    if mensaje.de_administrador:
+        _avisar_respuesta(conversacion, autor)
     return mensaje
+
+
+def _avisar_respuesta(conversacion, administrador):
+    """Correo al cliente cuando un administrador le responde (un fallo de correo no afecta la respuesta)."""
+    from django.core.mail import EmailMessage
+    from reservas.servicios import _enviar
+    cliente = conversacion.usuario
+    if not cliente.email:
+        return
+    cuerpo = (f"Hola {cliente.first_name or cliente.username},\n\n{administrador.nombre_completo} (administrador) respondió tu mensaje "
+              f"«{conversacion.asunto}».\nEntra a «Mensajes» en la plataforma para leer la respuesta.\n\nTiquetes aéreos")
+    _enviar([EmailMessage(f"Respuesta a tu mensaje: {conversacion.asunto}", cuerpo, to=[cliente.email])])
 
 
 def marcar_leidos(conversacion, lector):

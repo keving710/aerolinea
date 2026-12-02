@@ -33,8 +33,12 @@ def suscripcion(request):
 
 @CON_MENSAJES
 def mensajes(request):
-    pagina = Paginator(servicios.conversaciones_de(request.user), 15).get_page(request.GET.get("page"))
-    return render(request, "noticias/mensajes.html", {"page_obj": pagina, "personal": servicios.es_personal(request.user)})
+    estado = request.GET.get("estado", "")
+    estado = estado if estado in ("pendiente", "respondida") else ""
+    pagina = Paginator(servicios.conversaciones_de(request.user, estado), 15).get_page(request.GET.get("page"))
+    return render(request, "noticias/mensajes.html", {
+        "page_obj": pagina, "personal": servicios.es_personal(request.user), "estado": estado,
+        "pendientes": servicios.pendientes(request.user)})
 
 
 @rol_requerido(Usuario.Rol.CLIENTE)
@@ -52,9 +56,12 @@ def mensaje_nuevo(request):
 @require_http_methods(["GET", "POST"])
 def conversacion(request, pk):
     c = get_object_or_404(servicios.conversaciones_de(request.user), pk=pk)
+    personal = servicios.es_personal(request.user)
     form = RespuestaForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         servicios.responder(c, request.user, form.cleaned_data["texto"])
+        if personal:
+            messages.success(request, "Respuesta enviada. Avisamos al cliente por correo.")
         return redirect("noticias:conversacion", pk=c.pk)
     servicios.marcar_leidos(c, request.user)
     return render(request, "noticias/conversacion.html", {

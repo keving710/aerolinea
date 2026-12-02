@@ -124,3 +124,45 @@ class MensajeriaTests(BaseReservas):
 
     def test_visitante_es_enviado_a_iniciar_sesion(self):
         self.assertEqual(self.client.get(reverse("noticias:mensajes")).status_code, 302)
+
+
+class EstadoYAvisoTests(BaseReservas):
+    def setUp(self):
+        super().setUp()
+        self.conv = servicios.crear_conversacion(self.cliente, "Duda", "¿Puedo cambiar mi vuelo?")
+
+    def estado(self, usuario=None):
+        return servicios.conversaciones_de(usuario or self.admin).get(pk=self.conv.pk).ultimo_admin
+
+    def test_pendiente_hasta_que_un_administrador_responde(self):
+        self.assertFalse(self.estado())
+        self.assertEqual(servicios.pendientes(self.admin), 1)
+        servicios.responder(self.conv, self.admin, "Claro, escríbenos el código.")
+        self.assertTrue(self.estado())
+        self.assertEqual(servicios.pendientes(self.admin), 0)
+        servicios.responder(self.conv, self.cliente, "Gracias")
+        self.assertFalse(self.estado())
+
+    def test_filtros_de_la_bandeja(self):
+        self.client.force_login(self.admin)
+        url = reverse("noticias:mensajes")
+        self.assertContains(self.client.get(url, {"estado": "pendiente"}), "Duda")
+        self.assertNotContains(self.client.get(url, {"estado": "respondida"}), "Duda")
+        servicios.responder(self.conv, self.admin, "Listo")
+        self.assertNotContains(self.client.get(url, {"estado": "pendiente"}), "Duda")
+        self.assertContains(self.client.get(url, {"estado": "respondida"}), "Duda")
+        self.assertContains(self.client.get(url, {"estado": "inventado"}), "Duda")
+
+    def test_correo_al_cliente_y_nombre_del_administrador(self):
+        from django.core import mail
+        mail.outbox.clear()
+        self.client.force_login(self.admin)
+        r = self.client.post(reverse("noticias:conversacion", args=[self.conv.pk]), {"texto": "Hola, ya lo revisamos"}, follow=True)
+        self.assertContains(r, self.admin.nombre_completo)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.cliente.email])
+        self.assertIn("Duda", mail.outbox[0].subject)
+        mail.outbox.clear()
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("noticias:conversacion", args=[self.conv.pk]), {"texto": "Gracias"})
+        self.assertEqual(len(mail.outbox), 0)  # el cliente al escribir no genera correo
