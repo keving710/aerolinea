@@ -97,6 +97,22 @@ class Iteracion2Tests(TestCase):
         self.client.force_login(self.cliente)
         self.assertContains(self.client.get(reverse("vuelos:busqueda"), filtros), "VU-00001")
 
+    def test_busqueda_avanzada_va_en_un_desplegable(self):
+        r = self.client.get(reverse("vuelos:busqueda"))
+        form = r.context["form"]
+        self.assertEqual([c.name for c in form.campos_basicos()], ["origen", "destino", "fecha"])
+        self.assertEqual([c.name for c in form.campos_avanzados()],
+                         ["tipo", "codigo", "hora", "duracion_min", "duracion_max", "costo_min", "costo_max", "orden"])
+        self.assertContains(r, "Búsqueda avanzada")
+        self.assertNotContains(r, "<details class=\"busqueda-avanzada mt-3\" open")   # cerrado si no se usó
+        for campo in ("tipo", "codigo", "hora", "duracion_min", "duracion_max", "costo_min", "costo_max", "orden"):
+            self.assertContains(r, f'name="{campo}"')
+
+    def test_busqueda_avanzada_se_abre_si_se_uso_o_tiene_errores(self):
+        self.assertContains(self.client.get(reverse("vuelos:busqueda"), {"costo_max": "300000"}), 'class="busqueda-avanzada mt-3" open')
+        self.assertContains(self.client.get(reverse("vuelos:busqueda"), {"costo_min": "9", "costo_max": "1"}), 'class="busqueda-avanzada mt-3" open')
+        self.assertNotContains(self.client.get(reverse("vuelos:busqueda"), {"origen": "Pereira"}), 'class="busqueda-avanzada mt-3" open')
+
     def test_busqueda_criterios_no_coincidentes(self):
         for data in ({"origen": "Cali"}, {"costo_max": "10"}, {"duracion_min": 61}, {"hora": "09:00"}):
             self.assertEqual(self.client.get(reverse("vuelos:busqueda"), data).context["page_obj"].paginator.count, 0)

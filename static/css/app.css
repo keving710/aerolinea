@@ -119,3 +119,7 @@ button.silla-disponible:hover, button.silla-disponible:focus-visible { backgroun
 
 /* Los enlaces de la barra no se parten en varias líneas */
 .barra .nav-link { white-space: nowrap; }
+
+/* Búsqueda de vuelos: los filtros menos usados van en un desplegable */
+.busqueda-avanzada > summary { cursor: pointer; color: var(--bs-primary, #0d6efd); list-style-position: inside; }
+.busqueda-avanzada > summary:focus-visible { outline: 3px solid #0d6efd; outline-offset: 3px; border-radius: .25rem; }
