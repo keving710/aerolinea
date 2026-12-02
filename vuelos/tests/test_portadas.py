@@ -66,6 +66,14 @@ class PortadasTests(SinMantenimiento, SimpleTestCase):
                      ("internacional", "Madrid", "Londres"), ("otro", "Pereira", "Bogotá")):
             self.assertEqual(self.pedir(*args).status_code, 404, args)
 
+    def test_la_direccion_de_la_portada_no_lleva_tildes(self):
+        """En Vercel las tildes de la ruta no llegan bien a Django: la dirección usa nombres sin tildes."""
+        url = reverse("vuelos:portada", args=["nacional", "Bogotá", "Cúcuta"])
+        self.assertEqual(url, "/vuelos/portada/nacional/bogota/cucuta.svg")
+        self.assertTrue(url.isascii())
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(reverse("vuelos:portada", args=["nacional", "San José del Guaviare", "Bogotá"])).status_code, 200)
+
     def test_nombre_malicioso_no_inyecta_marcado(self):
         self.assertEqual(self.pedir("nacional", "<script>", "Bogotá").status_code, 404)
 

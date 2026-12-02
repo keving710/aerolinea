@@ -1,6 +1,9 @@
-from django.urls import path
+from django.urls import path, register_converter
 
 from . import views, iteracion2_views as v2, iteracion3_views as v3
+from .conversores import CiudadConverter
+
+register_converter(CiudadConverter, "ciudad")
 
 app_name = "vuelos"
 
@@ -12,7 +15,7 @@ urlpatterns = [
     path("internacional/nuevo/", views.nuevo_internacional, name="nuevo_internacional"),
     path("buscar/", v2.busqueda, name="busqueda"),
     path("calcular/", views.calcular, name="calcular"),
-    path("portada/<str:tipo>/<str:origen>/<str:destino>.svg", views.portada, name="portada"),
+    path("portada/<str:tipo>/<ciudad:origen>/<ciudad:destino>.svg", views.portada, name="portada"),
     path("publicados/<str:codigo>/", v2.publico, name="publico"),
     path("<str:codigo>/editar/", v2.editar, name="editar"),
     path("<str:codigo>/promocion/", v3.promocion, name="promocion"),
