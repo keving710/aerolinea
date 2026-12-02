@@ -22,6 +22,19 @@ class BusquedaForm(forms.Form):
     orden = forms.ChoiceField(label="Ordenar por", required=False, choices=[("salida", "Próxima salida"),
                               ("costo_persona", "Menor precio"), ("duracion_minutos", "Menor duración")])
 
+    BASICOS = ("origen", "destino", "fecha")
+
+    def campos_basicos(self):
+        return [self[n] for n in self.BASICOS]
+
+    def campos_avanzados(self):
+        return [self[n] for n in self.fields if n not in self.BASICOS]
+
+    @property
+    def avanzada_abierta(self):
+        """La búsqueda avanzada se muestra desplegada si ya se usó algún filtro avanzado o alguno tiene errores."""
+        return any(self.data.get(c.name) or c.errors for c in self.campos_avanzados())
+
     def clean(self):
         d = super().clean()
         for campo in ("costo", "duracion"):

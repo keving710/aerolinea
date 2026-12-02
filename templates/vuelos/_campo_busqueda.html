@@ -1,0 +1,5 @@
+{% load ui %}<div class="col-md-6 col-lg-4">
+  <label class="form-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+  {{ campo|bs }}
+  {% if campo.errors %}<div id="{{ campo.auto_id }}_errors" role="alert">{% for e in campo.errors %}<div class="error">{{ e }}</div>{% endfor %}</div>{% endif %}
+</div>

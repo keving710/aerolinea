@@ -1,7 +1,18 @@
 {% extends "base.html" %}{% block titulo %}Buscar vuelos{% endblock %}
 {% block contenido %}
 <h1 class="h2">Encuentra tu próximo vuelo</h1><p class="text-muted">Combina los criterios que necesites. Los horarios se interpretan en la hora local de la ciudad de salida.</p>
-<section class="tarjeta p-4 mb-4" aria-label="Filtros de búsqueda"><form method="get" novalidate>{% include "_form.html" %}
+<section class="tarjeta p-4 mb-4" aria-label="Filtros de búsqueda"><form method="get" novalidate>
+{% if form.errors %}<div class="alert alert-danger" role="alert">
+  {% for e in form.non_field_errors %}<div class="fw-semibold">{{ e }}</div>{% endfor %}
+  {% if form.errors|length > form.non_field_errors|length %}<div class="fw-semibold">Corrige los siguientes campos:</div>
+  <ul class="mb-0 resumen-errores">{% for campo in form %}{% if campo.errors %}<li><a class="alert-link" href="#{{ campo.id_for_label }}">{{ campo.label }}</a>: {{ campo.errors.0 }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+</div>{% endif %}
+<div class="row g-3">{% for campo in form.campos_basicos %}{% include "vuelos/_campo_busqueda.html" %}{% endfor %}</div>
+<details class="busqueda-avanzada mt-3"{% if form.avanzada_abierta %} open{% endif %}>
+  <summary class="fw-semibold"><i class="bi bi-sliders me-1"></i>Búsqueda avanzada</summary>
+  <p class="text-muted small mt-2 mb-3">Tipo de vuelo, código, hora, duración, costo y orden de los resultados. Todos son opcionales.</p>
+  <div class="row g-3">{% for campo in form.campos_avanzados %}{% include "vuelos/_campo_busqueda.html" %}{% endfor %}</div>
+</details>
 <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Buscar vuelos</button><a class="btn btn-outline-primary" href="{% url 'vuelos:busqueda' %}">Limpiar filtros</a></div></form></section>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h2 class="h4 mb-0">Resultados de búsqueda</h2><span>{{ page_obj.paginator.count }} vuelo{{ page_obj.paginator.count|pluralize:"s" }} disponible{{ page_obj.paginator.count|pluralize:"s" }}</span></div>
 <p class="text-muted small">Solo vuelos programados, futuros y con cupos disponibles.</p>
