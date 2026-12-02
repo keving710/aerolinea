@@ -10,7 +10,7 @@
     <div class="chat-fila {% if m.emisor == 'usuario' %}chat-yo{% endif %}"><div class="chat-burbuja">
       <span class="visually-hidden">{% if m.emisor == 'usuario' %}Tú{% else %}Asistente{% endif %}:</span>
       <div style="white-space:pre-line">{{ m.texto }}</div>
-      {% if m.enlaces %}<div class="mt-2 d-flex flex-wrap gap-2">{% for e in m.enlaces %}<a class="btn btn-sm btn-outline-primary" href="{{ e.url }}">{{ e.texto }}</a>{% endfor %}</div>{% endif %}
+      {% if m.enlaces %}<div class="mt-2 d-flex flex-wrap gap-2">{% for e in m.enlaces %}<a class="btn btn-sm btn-outline-primary" href="{{ e.url }}"{% if embebido %} target="_top"{% endif %}>{{ e.texto }}</a>{% endfor %}</div>{% endif %}
       {% if forloop.last and m.sugerencias %}<form method="post" class="chat-sugerencias mt-2 d-flex flex-wrap gap-2" aria-label="Respuestas sugeridas">{% csrf_token %}{% for sug in m.sugerencias %}<button class="btn btn-sm btn-outline-secondary rounded-pill" type="submit" name="texto" value="{{ sug }}">{{ sug }}</button>{% endfor %}</form>{% endif %}
       <small class="text-muted d-block mt-1">{{ m.creado|time:"H:i" }}</small>
     </div></div>

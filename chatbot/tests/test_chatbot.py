@@ -213,3 +213,14 @@ class SugerenciasPorDefectoTests(BaseReservas):
         self.assertTrue(motor.responder(self.cliente, chat, "vuelos a Leticia").sugerencias)   # sin resultados
         self.assertTrue(motor.responder(self.cliente, chat, "¿cuánto equipaje?").sugerencias)
         self.assertEqual(motor.responder(self.cliente, chat, "quiero un asesor").sugerencias, [])
+
+
+class EnlacesEnPanelTests(BaseReservas):
+    def test_enlaces_del_historial_salen_del_panel(self):
+        """Dentro del iframe, los enlaces deben abrirse en la página completa: el resto del sitio no se puede incrustar."""
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("chatbot:chat"), {"texto": "quiero hablar con un administrador"})
+        panel = self.client.get(reverse("chatbot:chat"), {"embebido": "1"})
+        self.assertContains(panel, 'target="_top"')
+        completa = self.client.get(reverse("chatbot:chat"))
+        self.assertNotContains(completa, 'target="_top"')
