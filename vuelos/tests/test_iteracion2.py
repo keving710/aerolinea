@@ -113,6 +113,40 @@ class Iteracion2Tests(TestCase):
         self.assertContains(self.client.get(reverse("vuelos:busqueda"), {"costo_min": "9", "costo_max": "1"}), 'class="busqueda-avanzada mt-3" open')
         self.assertNotContains(self.client.get(reverse("vuelos:busqueda"), {"origen": "Pereira"}), 'class="busqueda-avanzada mt-3" open')
 
+    def test_busqueda_avanzada_sigue_cerrada_al_buscar_sin_filtros_avanzados(self):
+        """El orden «Próxima salida» se envía siempre: no debe abrir el desplegable al buscar."""
+        envio = {"origen": "", "destino": "", "fecha": "", "tipo": "", "codigo": "", "hora": "", "duracion_min": "",
+                 "duracion_max": "", "costo_min": "", "costo_max": "", "orden": "salida"}
+        self.assertNotContains(self.client.get(reverse("vuelos:busqueda"), envio), 'class="busqueda-avanzada mt-3" open')
+        self.assertContains(self.client.get(reverse("vuelos:busqueda"), {**envio, "orden": "costo_persona"}),
+                            'class="busqueda-avanzada mt-3" open')
+
+    def test_sin_vuelos_en_la_fecha_ofrece_otras_fechas_de_la_misma_ruta(self):
+        otra_fecha = self.fecha + timedelta(days=5)
+        r = self.client.get(reverse("vuelos:busqueda"), {"origen": "Pereira", "destino": "Bogotá", "fecha": otra_fecha})
+        self.assertEqual(r.context["page_obj"].paginator.count, 0)
+        self.assertContains(r, "En la fecha que buscaste no coincide ningún vuelo, pero tenemos disponibles en otras fechas que te pueden interesar.")
+        self.assertContains(r, "Otras fechas disponibles")
+        self.assertContains(r, "VU-00001")
+        self.assertEqual([v.codigo for v in r.context["alternativas"]], ["VU-00001"])
+
+    def test_sin_vuelos_a_esa_hora_ofrece_otros_horarios(self):
+        r = self.client.get(reverse("vuelos:busqueda"), {"origen": "Pereira", "destino": "Bogotá", "hora": "23:30"})
+        self.assertContains(r, "A esa hora no coincide ningún vuelo")
+        self.assertContains(r, "VU-00001")
+
+    def test_no_hay_aviso_si_hay_resultados_o_si_no_hay_nada_que_ofrecer(self):
+        con_resultados = self.client.get(reverse("vuelos:busqueda"), {"origen": "Pereira", "fecha": self.fecha})
+        self.assertNotContains(con_resultados, "no coincide ningún vuelo")
+        sin_nada = self.client.get(reverse("vuelos:busqueda"), {"origen": "Mitú", "destino": "Leticia", "fecha": self.fecha})
+        self.assertNotContains(sin_nada, "no coincide ningún vuelo")
+        self.assertContains(sin_nada, "No hay vuelos disponibles")
+
+    def test_las_alternativas_respetan_los_demas_filtros(self):
+        r = self.client.get(reverse("vuelos:busqueda"), {"origen": "Pereira", "destino": "Bogotá", "costo_max": "100",
+                                                         "fecha": self.fecha + timedelta(days=3)})
+        self.assertNotContains(r, "no coincide ningún vuelo")      # el costo máximo excluye el único vuelo
+
     def test_busqueda_criterios_no_coincidentes(self):
         for data in ({"origen": "Cali"}, {"costo_max": "10"}, {"duracion_min": 61}, {"hora": "09:00"}):
             self.assertEqual(self.client.get(reverse("vuelos:busqueda"), data).context["page_obj"].paginator.count, 0)

@@ -16,6 +16,10 @@
 <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Buscar vuelos</button><a class="btn btn-outline-primary" href="{% url 'vuelos:busqueda' %}">Limpiar filtros</a></div></form></section>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h2 class="h4 mb-0">Resultados de búsqueda</h2><span>{{ page_obj.paginator.count }} vuelo{{ page_obj.paginator.count|pluralize:"s" }} disponible{{ page_obj.paginator.count|pluralize:"s" }}</span></div>
 <p class="text-muted small">Solo vuelos programados, futuros y con cupos disponibles.</p>
-{% if not form.errors %}{% include "vuelos/_tarjetas.html" with vuelos=page_obj %}{% else %}<div class="alert alert-warning" role="alert">Corrige los filtros indicados para consultar vuelos.</div>{% endif %}
+{% if not form.errors %}{% if aviso_alternativas %}
+<div class="alert alert-info d-flex align-items-start gap-2 fs-5 border-info-subtle" role="status"><i class="bi bi-calendar-event mt-1" aria-hidden="true"></i><div><strong>{{ aviso_alternativas }}</strong></div></div>
+<h2 class="h4 mt-4 mb-3">{{ titulo_alternativas }}</h2>
+{% include "vuelos/_tarjetas.html" with vuelos=alternativas %}
+{% else %}{% include "vuelos/_tarjetas.html" with vuelos=page_obj %}{% endif %}{% else %}<div class="alert alert-warning" role="alert">Corrige los filtros indicados para consultar vuelos.</div>{% endif %}
 {% include "_paginacion.html" %}
 {% endblock %}

@@ -62,3 +62,9 @@ Rama `mejoras` (parte de `iteracion-4`). No cambia el alcance de las 55 HU; refi
 - Aplica a **clientes y administradores**; la cuenta **root** se gestiona en «Credenciales». No revela si un correo existe
   (siempre responde igual) y un fallo del servidor de correo no produce error.
 - Usa el mismo envío de correo configurado en `docs/CORREO.md` (en Vercel, las variables de Brevo).
+
+## 9. Búsqueda: aviso y alternativas cuando no hay vuelos en esa fecha
+- Si la fecha (u hora) buscada no tiene vuelos pero la misma ruta y demás filtros sí tienen en otras fechas, aparece un aviso
+  destacado («En la fecha que buscaste no coincide ningún vuelo, pero tenemos disponibles en otras fechas que te pueden
+  interesar») y debajo hasta 6 vuelos, los más cercanos a la fecha buscada. Si no hay nada que ofrecer, se mantiene el mensaje de siempre.
+- «Búsqueda avanzada» ya no se abre sola al pulsar Buscar: solo se abre si se usó un filtro avanzado (el orden por defecto no cuenta).
