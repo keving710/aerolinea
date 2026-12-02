@@ -34,7 +34,8 @@ PASOS_INICIO = [
 
 def inicio(request):
     from vuelos.catalogo import disponibles
-    contexto = {"vuelos": disponibles()[:6]}
+    todos = disponibles()
+    contexto = {"vuelos": todos[:6], "hay_mas_vuelos": todos.count() > 6}
     if request.user.is_authenticated and request.user.es_cliente:
         from recomendaciones.servicios import recomendar
         contexto["recomendaciones"] = recomendar(request.user, 3)

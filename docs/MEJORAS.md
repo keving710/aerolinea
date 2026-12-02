@@ -48,3 +48,10 @@ Rama `mejoras` (parte de `iteracion-4`). No cambia el alcance de las 55 HU; refi
 ## Pendiente (no es código)
 - Revisión manual en celular y con lector de pantalla del mapa de sillas y del panel del chat.
 - Confirmar con el profesor el cierre del check-in (60 minutos) y los textos de preguntas frecuentes.
+
+## 7. Vuelos para todas las rutas y «Ver más» en el inicio
+- `python manage.py cargar_todas_las_rutas` crea un vuelo para **cada ruta posible**: 992 nacionales (32 ciudades, ambos sentidos)
+  y 50 internacionales (25 idas con su regreso), repartidos en los próximos 60 días. Es repetible (solo crea lo que falta);
+  `--por-ruta 2` deja 2 vuelos por ruta y `--dias 90` amplía la ventana. Las duraciones y los precios de las rutas sin dato
+  se estiman por la distancia aproximada entre ciudades (datos simulados).
+- El inicio muestra como máximo **6 vuelos** y, si hay más, un botón **Ver más vuelos** que lleva a la búsqueda (paginada).
