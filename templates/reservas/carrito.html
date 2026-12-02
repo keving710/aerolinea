@@ -21,9 +21,11 @@
   <div class="col-lg-4"><section class="tarjeta p-4"><h2 class="h5">Pagar</h2>
     <p class="fs-3 fw-bold mb-3">${{ total|floatformat:"0g" }} <small class="fs-6">COP</small></p>
     {% if form.errors %}<div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}{% for e in form.tarjeta.errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
-    {% if sin_tarjetas %}<p>Necesitas una tarjeta vigente para pagar.</p><a class="btn btn-primary" href="{% url 'finanzas:nueva_tarjeta' %}">Registrar tarjeta</a>
+    {% if sin_tarjetas %}<div class="alert alert-warning d-flex gap-2" role="alert"><i class="bi bi-credit-card mt-1" aria-hidden="true"></i><div><strong>Aún no tienes una tarjeta.</strong> Añade una para poder pagar; al guardarla volverás a este carrito.</div></div>
+    <a class="btn btn-primary btn-lg w-100" href="{% url 'finanzas:nueva_tarjeta' %}?next={% url 'reservas:carrito' %}"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Añadir tarjeta</a>
     {% elif lineas %}<form method="post">{% csrf_token %}{{ form.total }}
       <label class="form-label" for="{{ form.tarjeta.id_for_label }}">Elige con qué tarjeta pagas</label>{{ form.tarjeta|bs }}
+      <a class="d-inline-block mt-2 small" href="{% url 'finanzas:nueva_tarjeta' %}?next={% url 'reservas:carrito' %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Añadir otra tarjeta</a>
       <button class="btn btn-primary w-100 mt-3">Pagar ahora</button></form>{% endif %}
   </section></div>
 </div>
