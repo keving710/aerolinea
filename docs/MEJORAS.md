@@ -68,3 +68,12 @@ Rama `mejoras` (parte de `iteracion-4`). No cambia el alcance de las 55 HU; refi
   destacado («En la fecha que buscaste no coincide ningún vuelo, pero tenemos disponibles en otras fechas que te pueden
   interesar») y debajo hasta 6 vuelos, los más cercanos a la fecha buscada. Si no hay nada que ofrecer, se mantiene el mensaje de siempre.
 - «Búsqueda avanzada» ya no se abre sola al pulsar Buscar: solo se abre si se usó un filtro avanzado (el orden por defecto no cuenta).
+
+## 10. Añadir tarjeta directamente al comprar
+
+Un cliente recién registrado que llegaba al carrito solo veía «Pagar» sin una salida clara.
+
+- Sin tarjeta vigente, el carrito y el detalle de la reserva muestran un aviso y un botón grande **Añadir tarjeta**.
+- Con tarjetas, junto al selector aparece **Añadir otra tarjeta**.
+- El formulario recibe `?next=` y, al guardar, vuelve al carrito/reserva (solo se aceptan direcciones del propio sitio; las externas se ignoran).
+- El mensaje al agregar al carrito ya no dice «elige tu tarjeta» si el usuario no tiene ninguna.

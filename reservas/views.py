@@ -83,7 +83,10 @@ def iniciar(request, codigo, accion):
                 messages.success(request, f"Reserva {reserva.codigo} creada. Tus cupos se retienen hasta {timezone.localtime(reserva.expira_en):%d/%m/%Y %H:%M}.")
                 return redirect("reservas:detalle", codigo=reserva.codigo)
             carrito.agregar(request, linea)
-            messages.success(request, "Tiquetes agregados al carrito. Revisa el detalle y elige tu tarjeta para pagar.")
+            if PagoForm(request.user).fields["tarjeta"].queryset.exists():
+                messages.success(request, "Tiquetes agregados al carrito. Revisa el detalle y elige tu tarjeta para pagar.")
+            else:
+                messages.success(request, "Tiquetes agregados al carrito. Para pagar, primero añade una tarjeta.")
             return redirect("reservas:carrito")
     elif request.method == "POST":
         errores = [e for e in formset.non_form_errors()]

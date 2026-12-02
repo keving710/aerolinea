@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.formats import number_format
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -34,6 +35,10 @@ def panel(request):
 @SOLO_CLIENTE
 @require_http_methods(["GET", "POST"])
 def nueva_tarjeta(request):
+    # Si se llegó desde una compra o una reserva, al guardar se vuelve ahí (solo direcciones propias del sitio).
+    siguiente = request.POST.get("next") or request.GET.get("next") or ""
+    if not url_has_allowed_host_and_scheme(siguiente, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        siguiente = ""
     form = TarjetaForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
@@ -44,10 +49,12 @@ def nueva_tarjeta(request):
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
-            messages.success(request, f"Tarjeta {tarjeta} registrada correctamente.")
-            return redirect("finanzas:panel")
+            messages.success(request, f"Tarjeta {tarjeta} registrada correctamente."
+                             + (" Ya puedes continuar con tu pago." if siguiente else ""))
+            return redirect(siguiente or "finanzas:panel")
     return render(request, "finanzas/operacion.html", {
         "form": form, "titulo": "Registrar tarjeta", "boton": "Guardar tarjeta ficticia", "es_tarjeta": True,
+        "siguiente": siguiente,
     })
 
 
