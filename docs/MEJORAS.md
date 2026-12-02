@@ -30,6 +30,21 @@ Rama `mejoras` (parte de `iteracion-4`). No cambia el alcance de las 55 HU; refi
   del sitio sigue protegido contra incrustación.
 - La barra superior colapsa por debajo de 1400 px para que los enlaces nuevos no se amontonen.
 
+## 5. Logo del chatbot
+- El logo del asistente (`static/img/chatbot-logo.png`) está en el botón flotante, en el encabezado del panel y en la página del chat.
+
+## 6. Portadas de vuelo con foto real
+- La portada de cada ruta es ahora una **foto real de avión** con «ORIGEN → DESTINO» y el tipo de vuelo encima
+  (`vuelos/portada_foto.py`), con una franja oscura abajo para que el texto se lea. Cada ruta usa siempre la misma foto.
+- Las fotos están en `vuelos/portadas_base/`. **Para agregar más basta soltarlas ahí** (.jpg, .png o .webp); si la
+  foto tiene el avión en otra posición se puede ajustar el recorte en `FOCO_VERTICAL`. Convienen fotos horizontales
+  de al menos 1200 px de ancho (las actuales son de 500 px y se ven un poco suaves).
+- Se generan dos formatos con la proporción exacta con que se muestran (tarjeta 2:1 y banner alargado en la página del
+  vuelo), así que el navegador ya no recorta el texto.
+- Si la carpeta queda vacía o una foto falla, se usa la ilustración SVG anterior. La imagen que suba el administrador
+  para un vuelo sigue teniendo prioridad.
+- Fuente: Fira Sans (licencia OFL, incluida en `vuelos/fuentes/`).
+
 ## Pendiente (no es código)
 - Revisión manual en celular y con lector de pantalla del mapa de sillas y del panel del chat.
 - Confirmar con el profesor el cierre del check-in (60 minutos) y los textos de preguntas frecuentes.
