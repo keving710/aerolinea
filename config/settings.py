@@ -11,7 +11,10 @@ from pathlib import Path
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
+from config.entorno import cargar_env
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+cargar_env(BASE_DIR / ".env")   # opcional, solo local; las variables reales del entorno tienen prioridad
 
 
 def env_bool(nombre, defecto=False):
