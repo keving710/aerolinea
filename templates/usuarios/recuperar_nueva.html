@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titulo %}Nueva contraseña{% endblock %}
+{% block contenido %}<div class="tarjeta tarjeta-form "><div class="card-body p-4 p-md-5">
+{% if validlink %}
+<div class="icono-titulo"><i class="bi bi-shield-lock"></i></div>
+<h3>Crea tu nueva contraseña</h3>
+<form method="post" novalidate>{% csrf_token %}{% include "_form.html" %}<button class="btn btn-primary w-100 mt-4 btn-lg">Guardar contraseña</button></form>
+{% else %}
+<div class="icono-titulo"><i class="bi bi-exclamation-triangle"></i></div>
+<h3>El enlace no es válido</h3>
+<p>Este enlace ya se usó o venció. Pide uno nuevo para cambiar tu contraseña.</p>
+<a class="btn btn-primary w-100" href="{% url 'usuarios:recuperar' %}">Pedir un enlace nuevo</a>
+{% endif %}
+</div></div>{% endblock %}

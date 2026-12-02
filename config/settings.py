@@ -134,6 +134,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "usuarios.validadores.ComplejidadPasswordValidator"},
 ]
 
+# El enlace del correo de recuperación de contraseña vale 1 hora.
+PASSWORD_RESET_TIMEOUT = 3600
+
 LOGIN_URL = "usuarios:login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "inicio"

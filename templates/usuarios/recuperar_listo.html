@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block titulo %}Contraseña actualizada{% endblock %}
+{% block contenido %}<div class="tarjeta tarjeta-form "><div class="card-body p-4 p-md-5 text-center">
+<div class="icono-titulo"><i class="bi bi-check-circle"></i></div>
+<h3>Contraseña actualizada</h3>
+<p>Ya puedes iniciar sesión con tu nueva contraseña.</p>
+<a class="btn btn-primary btn-lg" href="{% url 'usuarios:login' %}">Iniciar sesión</a>
+</div></div>{% endblock %}
