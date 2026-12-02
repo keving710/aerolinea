@@ -55,3 +55,10 @@ Rama `mejoras` (parte de `iteracion-4`). No cambia el alcance de las 55 HU; refi
   `--por-ruta 2` deja 2 vuelos por ruta y `--dias 90` amplía la ventana. Las duraciones y los precios de las rutas sin dato
   se estiman por la distancia aproximada entre ciudades (datos simulados).
 - El inicio muestra como máximo **6 vuelos** y, si hay más, un botón **Ver más vuelos** que lleva a la búsqueda (paginada).
+
+## 8. ¿Olvidaste tu contraseña?
+- Enlace en el inicio de sesión → `/recuperar/`: se escribe el correo de la cuenta y llega un enlace para crear una contraseña
+  nueva (vale **1 hora** y **un solo uso**; la contraseña nueva cumple las mismas reglas de seguridad del registro).
+- Aplica a **clientes y administradores**; la cuenta **root** se gestiona en «Credenciales». No revela si un correo existe
+  (siempre responde igual) y un fallo del servidor de correo no produce error.
+- Usa el mismo envío de correo configurado en `docs/CORREO.md` (en Vercel, las variables de Brevo).

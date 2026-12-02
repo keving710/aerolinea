@@ -1,6 +1,8 @@
+import logging
+
 from django import forms
 from django.contrib.auth import password_validation
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm
 
 from .models import Ciudad, Usuario
 
@@ -30,6 +32,29 @@ class LoginForm(AuthenticationForm):
         "invalid_login": "Usuario o contraseña incorrectos.",
         "inactive": "Esta cuenta está inactiva.",
     }
+
+
+class RecuperarForm(PasswordResetForm):
+    """Recuperar la contraseña por correo. Solo clientes y administradores: la cuenta root se gestiona en
+    «Credenciales». Nunca revela si el correo existe, y un fallo del correo no debe delatarlo ni dar error."""
+    email = forms.EmailField(label="Correo electrónico", max_length=254,
+                             widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}))
+
+    def get_users(self, email):
+        return (u for u in super().get_users(email) if u.rol in (Usuario.Rol.CLIENTE, Usuario.Rol.ADMINISTRADOR))
+
+    def send_mail(self, *args, **kwargs):
+        try:
+            super().send_mail(*args, **kwargs)
+        except Exception:  # pragma: no cover - depende del servidor de correo
+            logging.getLogger(__name__).exception("No se pudo enviar el correo de recuperación de contraseña")
+
+
+class NuevaClaveForm(SetPasswordForm):
+    new_password1 = forms.CharField(label="Nueva contraseña", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                                    help_text=password_validation.password_validators_help_text_html())
+    new_password2 = forms.CharField(label="Confirma la nueva contraseña", strip=False,
+                                    widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
 
 
 class _ClavesMixin:

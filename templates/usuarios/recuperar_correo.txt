@@ -1,0 +1,10 @@
+{% autoescape off %}Hola {{ user.first_name|default:user.get_username }},
+
+Recibimos una solicitud para cambiar la contraseña de tu cuenta (usuario: {{ user.get_username }}).
+
+Crea una contraseña nueva en este enlace. Vale 1 hora y solo se puede usar una vez:
+{{ protocol }}://{{ domain }}{% url 'usuarios:recuperar_confirmar' uidb64=uid token=token %}
+
+Si no fuiste tú, ignora este mensaje: tu contraseña no cambiará.
+
+Tiquetes aéreos{% endautoescape %}
