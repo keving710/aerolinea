@@ -104,10 +104,13 @@ button.silla-disponible:hover, button.silla-disponible:focus-visible { backgroun
 .chat-fila.chat-yo { justify-content: flex-end; }
 .chat-burbuja { max-width: 80%; padding: .6rem .9rem; border-radius: 1rem; background: #eef3f9; }
 .chat-yo .chat-burbuja { background: #dbeafe; }
-.chat-flotante { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; border-radius: 50%; width: 3.4rem; height: 3.4rem; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px #0003; }
+.chat-flotante { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; border-radius: 50%; width: 4rem; height: 4rem; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 2px solid #fff; box-shadow: 0 4px 16px #0004; overflow: hidden; }
+.chat-flotante:hover, .chat-flotante:focus-visible { background: #fff; transform: scale(1.06); }
+.chat-flotante img { width: 100%; height: 100%; object-fit: cover; }
+.chat-logo-barra { border-radius: 50%; background: #fff; }
 
 /* Panel flotante del asistente */
-.chat-panel { position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 1031; width: 380px; max-width: calc(100vw - 2rem); height: 560px; max-height: 76vh; display: flex; flex-direction: column; background: #fff; border-radius: 1rem; overflow: hidden; box-shadow: 0 10px 34px #0004; border: 1px solid #d6dee8; }
+.chat-panel { position: fixed; right: 1.25rem; bottom: 6.2rem; z-index: 1031; width: 380px; max-width: calc(100vw - 2rem); height: 560px; max-height: 76vh; display: flex; flex-direction: column; background: #fff; border-radius: 1rem; overflow: hidden; box-shadow: 0 10px 34px #0004; border: 1px solid #d6dee8; }
 .chat-panel[hidden] { display: none; }
 .chat-panel-barra { display: flex; justify-content: space-between; align-items: center; padding: .6rem .9rem; background: #0d3b66; color: #fff; font-weight: 600; }
 .chat-panel iframe { flex: 1; border: 0; width: 100%; }

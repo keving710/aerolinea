@@ -71,9 +71,9 @@
   {% block contenido %}{% endblock %}
 </main>
 {% if not user.is_authenticated or user.es_cliente %}
-<a class="btn btn-primary chat-flotante" id="chat-abrir" href="{% url 'chatbot:chat' %}" aria-label="Abrir el asistente virtual" aria-controls="chat-panel" aria-expanded="false"><i class="bi bi-chat-dots-fill fs-5" aria-hidden="true"></i></a>
+<a class="btn btn-primary chat-flotante" id="chat-abrir" href="{% url 'chatbot:chat' %}" aria-label="Abrir el asistente virtual" aria-controls="chat-panel" aria-expanded="false"><img src="{% static 'img/chatbot-logo.png' %}" alt="" width="52" height="52"></a>
 <section class="chat-panel" id="chat-panel" role="dialog" aria-label="Asistente virtual" hidden>
-  <div class="chat-panel-barra"><span><i class="bi bi-chat-dots-fill me-2" aria-hidden="true"></i>Asistente virtual</span>
+  <div class="chat-panel-barra"><span class="d-flex align-items-center gap-2"><img class="chat-logo-barra" src="{% static 'img/chatbot-logo.png' %}" alt="" width="30" height="30">Asistente virtual</span>
     <span><a class="text-white me-3" href="{% url 'chatbot:chat' %}" title="Abrir en página completa"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span class="visually-hidden">Abrir en página completa</span></a>
     <button type="button" class="btn-close btn-close-white" id="chat-cerrar" aria-label="Cerrar el asistente"></button></span></div>
   <iframe title="Conversación con el asistente virtual" data-src="{% url 'chatbot:chat' %}?embebido=1"></iframe>
