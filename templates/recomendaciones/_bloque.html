@@ -1,0 +1,12 @@
+{# Contexto: recomendaciones = [(vuelo, motivo)] #}
+<div class="row g-4">{% for v, motivo in recomendaciones %}
+  <div class="col-md-6 col-xl-4"><article class="tarjeta h-100 overflow-hidden">
+    <img class="imagen-vuelo" src="{{ v.imagen_url }}" alt="{{ v.imagen_alt }}" width="640" height="240" loading="lazy">
+    <div class="p-4"><div class="d-flex justify-content-between gap-2 mb-2"><span class="codigo">{{ v.codigo }}</span><span class="badge text-bg-primary">{{ v.get_tipo_display }}</span></div>
+      <h3 class="h5">{{ v.origen }} → {{ v.destino }}</h3>
+      <p class="small text-muted mb-2"><i class="bi bi-stars me-1" aria-hidden="true"></i>{{ motivo }}</p>
+      <p class="mb-2">Sale el {{ v.salida_local }} · {{ v.duracion_texto }}</p>
+      <p class="fs-4 fw-bold mb-2">{% include "vuelos/_precio.html" %} <small class="fs-6 fw-normal">COP / persona</small></p>
+      <a class="btn btn-outline-secondary w-100" href="{% url 'vuelos:publico' v.codigo %}">Ver vuelo {{ v.codigo }}</a>{% include "vuelos/_comprar.html" %}
+    </div>
+  </article></div>{% endfor %}</div>

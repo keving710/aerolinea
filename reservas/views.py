@@ -23,6 +23,14 @@ def _cop(valor):
     return number_format(valor, 0, force_grouping=True)
 
 
+def _datos_del_perfil(usuario):
+    """HU 42: el primer viajero se rellena con los datos del cliente registrado (editables)."""
+    datos = {"documento": usuario.dni, "nombres": usuario.first_name, "apellidos": usuario.last_name,
+             "fecha_nacimiento": usuario.fecha_nacimiento, "genero": usuario.genero,
+             "telefono": usuario.telefono, "correo": usuario.email}
+    return {k: v for k, v in datos.items() if v}
+
+
 def cliente_para_comprar(vista):
     """El visitante debe registrarse (HU 26); root y administrador no pueden comprar (403)."""
     def envoltura(request, *args, **kwargs):
@@ -56,7 +64,8 @@ def iniciar(request, codigo, accion):
     solicitados = request.GET.get("viajeros", "1")
     inicial = min(max(int(solicitados), 1), servicios.LIMITE_POR_VUELO) if solicitados.isdigit() else 1
     trayecto = TrayectoForm(vuelo, data)
-    formset = ViajerosFormSet(data, initial=None if data is not None else [{}] * inicial, prefix="viajero")
+    iniciales = [_datos_del_perfil(request.user)] + [{}] * (inicial - 1)
+    formset = ViajerosFormSet(data, initial=None if data is not None else iniciales, prefix="viajero")
     formset.fecha_viaje = timezone.localtime(vuelo.salida, vuelo.zona_origen).date()
     errores = []
     if request.method == "POST" and trayecto.is_valid() and formset.is_valid():

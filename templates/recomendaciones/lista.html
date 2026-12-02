@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block titulo %}Recomendado para ti{% endblock %}
+{% block contenido %}
+<h1 class="h2 mb-1">Recomendado para ti</h1>
+<p class="text-muted">Vuelos sugeridos según tus compras y tus búsquedas recientes. Para buscar por tu cuenta usa <a href="{% url 'vuelos:busqueda' %}">Buscar vuelos</a>.</p>
+{% if recomendaciones %}{% include "recomendaciones/_bloque.html" %}
+{% else %}<div class="tarjeta p-5 text-center"><h2 class="h4">Aún no tenemos recomendaciones</h2><p class="text-muted mb-3">Compra un vuelo o haz algunas búsquedas y aquí aparecerán sugerencias para ti.</p><a class="btn btn-primary" href="{% url 'vuelos:busqueda' %}">Buscar vuelos</a></div>{% endif %}
+{% endblock %}

@@ -96,6 +96,8 @@ class Usuario(AbstractUser):
         validators=[validar_foto],
     )
     rol = models.CharField(max_length=15, choices=Rol.choices, default=Rol.CLIENTE)
+    # HU 8: solo los usuarios suscritos reciben las promociones en el módulo de noticias.
+    suscrito_noticias = models.BooleanField("suscrito a noticias", default=False)
 
     class Meta:
         verbose_name = "usuario"

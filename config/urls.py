@@ -12,6 +12,9 @@ urlpatterns = [
     path("vuelos/", include("vuelos.urls")),
     path("billetera/", include("finanzas.urls")),
     path("reservas/", include("reservas.urls")),
+    path("noticias/", include("noticias.urls")),
+    path("recomendaciones/", include("recomendaciones.urls")),
+    path("asistente/", include("chatbot.urls")),
 ]
 
 # Mensaje de "acceso restringido" cuando un rol intenta algo que no le corresponde.

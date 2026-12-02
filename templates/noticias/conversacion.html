@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block titulo %}{{ c.asunto }}{% endblock %}
+{% block contenido %}<div class="tarjeta tarjeta-form ancha p-4">
+<h1 class="h4 mb-1">{{ c.asunto }}</h1><p class="text-muted small">{% if personal %}Con {{ c.usuario.nombre_completo }} · {% endif %}Iniciada {{ c.creada_en|date:"d/m/Y H:i" }}</p>
+<div class="d-flex flex-column gap-2 mb-4">
+{% for m in mensajes %}
+  <div class="p-3 rounded-3 {% if m.de_administrador %}bg-primary-subtle align-self-start{% else %}bg-light align-self-end{% endif %}" style="max-width:85%">
+    <div class="small fw-semibold">{% if m.de_administrador %}{{ m.autor.nombre_completo }} · Administrador{% else %}{{ m.autor.nombre_completo }}{% endif %} · <span class="text-muted fw-normal">{{ m.creado_en|date:"d/m/Y H:i" }}</span></div>
+    <div style="white-space:pre-wrap">{{ m.texto }}</div></div>
+{% endfor %}
+</div>
+<form method="post" novalidate>{% csrf_token %}{% include "_form.html" %}<button class="btn btn-primary mt-3">Responder</button></form>
+<a class="btn btn-link mt-2" href="{% url 'noticias:mensajes' %}">Volver a los mensajes</a></div>{% endblock %}

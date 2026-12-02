@@ -160,6 +160,12 @@ class Vuelo(models.Model):
         return f"img/vuelo-{self.tipo}.svg"
 
     @property
+    def imagen_banner_url(self):
+        """Igual que `imagen_url`, pero con la portada generada en formato alargado (páginas de detalle)."""
+        url = self.imagen_url
+        return url if self.imagen else f"{url}?f=banner"
+
+    @property
     def imagen_url(self):
         """Imagen elegida por el administrador o, si no hay, la ilustración según el tipo."""
         if self.imagen:

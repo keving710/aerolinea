@@ -6,4 +6,11 @@
 </div>
 <p class="text-muted">Mantén tus datos al día. La imagen de perfil es opcional (JPG o PNG, máximo 2 MB).</p>
 <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% include "_form.html" %}<button class="btn btn-primary w-100 mt-4 btn-lg">Guardar cambios</button></form>
-</div></div>{% endblock %}
+</div></div>
+{% if user.es_cliente %}<div class="tarjeta tarjeta-form ancha mt-4"><div class="card-body p-4">
+<h2 class="h5"><i class="bi bi-megaphone me-1"></i>Noticias y promociones</h2>
+<p class="text-muted">Solo los usuarios suscritos reciben las promociones de vuelos en el módulo de noticias.</p>
+<form method="post" action="{% url 'noticias:suscripcion' %}">{% csrf_token %}<input type="hidden" name="volver" value="perfil">
+{% if user.suscrito_noticias %}<p class="mb-2"><span class="badge text-bg-success">Suscrito</span></p><input type="hidden" name="accion" value="cancelar"><button class="btn btn-outline-secondary">Cancelar suscripción</button>
+{% else %}<p class="mb-2"><span class="badge text-bg-secondary">No suscrito</span></p><input type="hidden" name="accion" value="suscribir"><button class="btn btn-primary">Suscribirme a las promociones</button>{% endif %}</form>
+</div></div>{% endif %}{% endblock %}

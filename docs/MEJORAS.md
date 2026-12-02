@@ -1,0 +1,50 @@
+# Mejoras posteriores a la iteración 4
+
+Rama `mejoras` (parte de `iteracion-4`). No cambia el alcance de las 55 HU; refina cuatro puntos.
+
+## 1. Mensajería con estado y aviso (HU 23)
+- Cada conversación está **pendiente** (el último mensaje es del cliente) o **respondida** (lo es de un administrador).
+  Los administradores filtran la bandeja por «Pendientes de respuesta» / «Respondidas» y ven cuántas hay pendientes.
+- El cliente ve **qué administrador respondió** (nombre y rol) y recibe un **correo** cuando le responden
+  (por consola salvo que se configure `EMAIL_HOST`). Un fallo de correo no impide guardar la respuesta.
+- Sigue sin haber asignación: cualquier administrador o el root puede responder.
+
+## 2. Check-in rápido con apellido (HU 41)
+- La búsqueda rápida exige, además del código de reserva o el documento, el **apellido de un viajero**
+  (sin importar tildes ni mayúsculas). Con el código basta el apellido de cualquiera de los viajeros y se
+  traen todos los de la reserva (check-in grupal); con el documento debe ser el apellido de ese viajero.
+- El apellido también se exige para completar el check-in y para ver o cambiar la silla de un tiquete ajeno.
+
+## 3. Chatbot que entiende mejor (HU 50–55)
+- **Ortografía**: corrige errores como «vuleos a Medelin» o «chekin» (solo palabras de 5+ letras muy parecidas
+  a una que el asistente conoce).
+- **Sinónimos**: boleto/pasaje/ticket → tiquete, puesto → silla, anular → cancelar, viaje → vuelo, tarifa → precio…
+- **Botones de respuesta rápida** en cada respuesta (Buscar vuelos, Estado de mis compras, ¿Cómo reservo?,
+  Preguntas frecuentes, Hablar con un administrador) y un menú de preguntas frecuentes. Además hay un saludo/ayuda.
+
+## 4. Chat sin recargar la página
+- Los mensajes se envían con JavaScript (`static/js/chat.js`) y la respuesta aparece sin recargar, con
+  «Escribiendo…». Sin JavaScript el formulario sigue funcionando con recarga normal.
+- El botón flotante abre el asistente en un **panel** (`static/js/chat_panel.js`) sin salir de la página;
+  se cierra con la X o con Escape. Solo ese panel puede incrustarse (`X-Frame-Options: SAMEORIGIN`); el resto
+  del sitio sigue protegido contra incrustación.
+- La barra superior colapsa por debajo de 1400 px para que los enlaces nuevos no se amontonen.
+
+## 5. Logo del chatbot
+- El logo del asistente (`static/img/chatbot-logo.png`) está en el botón flotante, en el encabezado del panel y en la página del chat.
+
+## 6. Portadas de vuelo con foto real
+- La portada de cada ruta es ahora una **foto real de avión** con «ORIGEN → DESTINO» y el tipo de vuelo encima
+  (`vuelos/portada_foto.py`), con una franja oscura abajo para que el texto se lea. Cada ruta usa siempre la misma foto.
+- Las fotos están en `vuelos/portadas_base/`. **Para agregar más basta soltarlas ahí** (.jpg, .png o .webp); si la
+  foto tiene el avión en otra posición se puede ajustar el recorte en `FOCO_VERTICAL`. Convienen fotos horizontales
+  de al menos 1200 px de ancho (las actuales son de 500 px y se ven un poco suaves).
+- Se generan dos formatos con la proporción exacta con que se muestran (tarjeta 2:1 y banner alargado en la página del
+  vuelo), así que el navegador ya no recorta el texto.
+- Si la carpeta queda vacía o una foto falla, se usa la ilustración SVG anterior. La imagen que suba el administrador
+  para un vuelo sigue teniendo prioridad.
+- Fuente: Fira Sans (licencia OFL, incluida en `vuelos/fuentes/`).
+
+## Pendiente (no es código)
+- Revisión manual en celular y con lector de pantalla del mapa de sillas y del panel del chat.
+- Confirmar con el profesor el cierre del check-in (60 minutos) y los textos de preguntas frecuentes.

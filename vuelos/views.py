@@ -1,3 +1,4 @@
+import logging
 from datetime import date, datetime, time
 
 from django.contrib import messages
@@ -8,7 +9,7 @@ from django.views.decorators.http import require_GET
 from usuarios.models import Usuario
 from usuarios.permisos import rol_requerido
 
-from . import portada as portada_svg, reglas
+from . import portada as portada_svg, portada_foto, reglas
 from .forms import RegresoForm, VueloInternacionalForm, VueloNacionalForm
 from .models import Consecutivo, Vuelo
 
@@ -132,10 +133,19 @@ def ruta_valida(tipo, origen, destino):
 
 @require_GET
 def portada(request, tipo, origen, destino):
-    """Imagen de portada (SVG) de una ruta. Pública, igual que el catálogo."""
+    """Imagen de portada de una ruta: foto real con el texto encima o, sin fotos, la ilustración SVG. Pública, como el catálogo."""
     if not ruta_valida(tipo, origen, destino):
         raise Http404("Ruta no válida.")
     detalle = "Vuelo nacional" if tipo == Vuelo.Tipo.NACIONAL else "Vuelo internacional"
-    respuesta = HttpResponse(portada_svg.portada(origen, destino, detalle, 960, 360), content_type="image/svg+xml")
+    forma = "banner" if request.GET.get("f") == "banner" else "tarjeta"
+    w, h = portada_foto.FORMATOS[forma]
+    respuesta = None
+    if portada_foto.disponible():
+        try:
+            respuesta = HttpResponse(portada_foto.generar(origen, destino, detalle, w, h), content_type="image/jpeg")
+        except Exception:  # una foto dañada no debe dejar el catálogo sin imágenes: se usa la ilustración
+            logging.getLogger(__name__).exception("No se pudo componer la portada con foto")
+    if respuesta is None:
+        respuesta = HttpResponse(portada_svg.portada(origen, destino, detalle, w, h), content_type="image/svg+xml")
     respuesta["Cache-Control"] = "public, max-age=86400"
     return respuesta

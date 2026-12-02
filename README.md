@@ -111,6 +111,6 @@ Implementa HU **16, 17, 18 y 26–33**: compra y reserva de tiquetes, cancelacio
 Aplica `python manage.py migrate` en instalaciones existentes (nueva app `reservas` y dos campos en `vuelos`).
 `python manage.py mantener_reservas` marca como realizados los vuelos que ya salieron y libera las reservas vencidas; esto también ocurre solo, como máximo cada 30 s, al navegar el sitio y en cada compra o reserva.
 
-Los correos se imprimen en la consola si no defines `EMAIL_HOST` (ver `.env.example`).
+Los correos se imprimen en la consola si no defines `EMAIL_HOST`; para enviarlos de verdad (local o Vercel) ver [docs/CORREO.md](docs/CORREO.md).
 
 Ver [decisiones, reglas y verificación de la iteración 3](docs/ITERACION_3.md).

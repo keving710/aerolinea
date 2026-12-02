@@ -11,7 +11,10 @@ from pathlib import Path
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
+from config.entorno import cargar_env
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+cargar_env(BASE_DIR / ".env")   # opcional, solo local; las variables reales del entorno tienen prioridad
 
 
 def env_bool(nombre, defecto=False):
@@ -65,6 +68,9 @@ INSTALLED_APPS = [
     "vuelos",
     "finanzas",
     "reservas",
+    "noticias",
+    "recomendaciones",
+    "chatbot",
 ]
 
 MIDDLEWARE = [
@@ -94,6 +100,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "usuarios.context_processors.estado_perfil",
+                "noticias.context_processors.mensajeria",
             ],
         },
     },
@@ -180,6 +187,7 @@ if os.environ.get("EMAIL_HOST"):
     EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
     EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+    EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))   # segundos; evita que un servidor caído deje la página colgada
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

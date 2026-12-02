@@ -10,7 +10,9 @@ Usuarios (contraseña común: Demo2026!):
     admin_demo      administrador (HU 16 y 17)
     cliente_cinco   ya tiene 5 tiquetes comprados en un vuelo: el 6.º debe rechazarse (HU 27/29)
     cliente_saldo   tarjeta con solo $1.000 COP: la compra debe rechazarse por saldo (HU 29)
-    cliente_demo    tarjeta con saldo alto, 2 tiquetes comprados y 1 reserva sin pagar (HU 28-33)
+    cliente_demo    tarjeta con saldo alto, 2 tiquetes comprados y 1 reserva sin pagar (HU 28-33);
+                    además 2 tiquetes con el check-in abierto (HU 40-45), suscrito a noticias (HU 8, 22),
+                    una promoción publicada (HU 21) y búsquedas recientes para las recomendaciones (HU 46-48)
 """
 import random
 from datetime import date, datetime, time, timedelta
@@ -59,6 +61,12 @@ class Command(BaseCommand):
     # -- limpieza ---------------------------------------------------------
     def _borrar_anteriores(self):
         usuarios = Usuario.objects.filter(username__in=USUARIOS)
+        from chatbot.models import Chat
+        from noticias.models import Conversacion
+        from recomendaciones.models import BusquedaReciente
+        Chat.objects.filter(usuario__in=usuarios).delete()
+        Conversacion.objects.filter(usuario__in=usuarios).delete()
+        BusquedaReciente.objects.filter(usuario__in=usuarios).delete()
         Tiquete.objects.filter(reserva__cliente__in=usuarios).delete()
         Reserva.objects.filter(cliente__in=usuarios).delete()
         Movimiento.objects.filter(tarjeta__cliente__in=usuarios).delete()
@@ -127,6 +135,17 @@ class Command(BaseCommand):
         miami = self._vuelo(admin, 20, 9, "Bogotá", "Miami", 225, 1_250_000, tipo="internacional")
         miami_r = self._vuelo(admin, 30, 10, "Miami", "Bogotá", 225, 1_250_000, tipo="internacional", ida=miami)
 
+        # Vuelo que sale en ~20 horas: el check-in ya está abierto (se crea directo para saltar el mínimo de antelación).
+        salida = timezone.now() + timedelta(hours=20)
+        checkin = Vuelo.objects.create(
+            tipo="nacional", origen="Pereira", destino="Cali", salida=salida, llegada=salida + timedelta(minutes=45),
+            duracion_minutos=45, costo_persona=Decimal("180000"), capacidad=reglas.CAPACIDAD_NACIONAL, creado_por=admin)
+        # Promoción publicada automáticamente en Noticias (HU 21).
+        from noticias import servicios as noticias
+        alterno.descuento_porcentaje = Decimal("20")
+        alterno.save(update_fields=["descuento_porcentaje"])
+        noticias.publicar_promocion(alterno)
+
         tarjetas = {}
         for username, (numero, tipo, saldo, cvv) in TARJETAS.items():
             tarjetas[username] = finanzas.registrar_tarjeta(
@@ -143,11 +162,22 @@ class Command(BaseCommand):
                 {"vuelo": cartagena.codigo, "regreso": "",
                  "viajeros": [viajero(8000001, "Daniel", "Demo", "1990-05-20"), viajero(8000002, "Diana", "Demo", "1991-07-02")]}],
                 tarjetas["cliente_demo"])
+            servicios.comprar(usuarios["cliente_demo"], [
+                {"vuelo": checkin.codigo, "regreso": "",
+                 "viajeros": [viajero(8000004, "Daniel", "Demo", "1990-05-20"), viajero(8000005, "Dora", "Demo", "1993-01-15")]}],
+                tarjetas["cliente_demo"])
             servicios.reservar(usuarios["cliente_demo"], {
                 "vuelo": promo.codigo, "regreso": promo_r.codigo,
                 "viajeros": [viajero(8000003, "Daniel", "Demo", "1990-05-20")]})
 
-        self.vuelos = {"limite": limite, "limite_regreso": limite_r, "alterno": alterno, "cartagena": cartagena,
+        # Suscripción a noticias (HU 8/22) y búsquedas recientes (HU 47).
+        demo = usuarios["cliente_demo"]
+        demo.suscrito_noticias = True
+        demo.save(update_fields=["suscrito_noticias"])
+        from recomendaciones.servicios import registrar_busqueda
+        registrar_busqueda(demo, {"destino": "Miami"})
+
+        self.vuelos = {"checkin_abierto": checkin, "limite": limite, "limite_regreso": limite_r, "alterno": alterno, "cartagena": cartagena,
                        "cartagena_regreso": cartagena_r, "cartagena_alterno": cartagena_alt, "promo": promo,
                        "miami": miami, "miami_regreso": miami_r}
         self._resumen(usuarios, tarjetas)

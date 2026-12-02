@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block titulo %}Noticias{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><h1 class="h2 mb-1">Noticias</h1><p class="text-muted mb-0">Vuelos nuevos y promociones vigentes.</p></div>
+  <a class="btn btn-outline-primary" href="{% url 'noticias:mensajes' %}"><i class="bi bi-chat-dots me-1"></i>Mensajes con administradores</a>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6"><section class="tarjeta p-4 h-100" aria-labelledby="t-promos">
+    <h2 class="h5" id="t-promos"><i class="bi bi-tag-fill text-danger me-1"></i>Promociones vigentes</h2>
+    {% if ve_promociones %}
+      {% for v in promociones %}
+        <article class="border-bottom py-3"><div class="d-flex justify-content-between gap-2"><strong>{{ v.origen }} → {{ v.destino }}</strong><span class="badge text-bg-danger">-{{ v.descuento_porcentaje|floatformat:"-2" }}%</span></div>
+          <div class="small text-muted">{{ v.codigo }} · {{ v.salida_local }} · {{ v.cupos_disponibles }} cupos</div>
+          <div class="fs-5 fw-bold">{% include "vuelos/_precio.html" %} <small class="fs-6 fw-normal">COP / persona</small></div>
+          <a class="btn btn-sm btn-outline-primary mt-1" href="{% url 'vuelos:publico' v.codigo %}">Ver vuelo</a></article>
+      {% empty %}<p class="text-muted mb-0">Por ahora no hay promociones vigentes.</p>{% endfor %}
+    {% elif user.es_cliente %}
+      <div class="alert alert-info mb-0">Solo los usuarios suscritos reciben las promociones.
+        <form class="mt-2" method="post" action="{% url 'noticias:suscripcion' %}">{% csrf_token %}<input type="hidden" name="accion" value="suscribir"><button class="btn btn-primary btn-sm">Suscribirme a las promociones</button></form></div>
+    {% endif %}
+  </section></div>
+  <div class="col-lg-6"><section class="tarjeta p-4 h-100" aria-labelledby="t-nuevos">
+    <h2 class="h5" id="t-nuevos"><i class="bi bi-airplane-fill text-primary me-1"></i>Vuelos nuevos</h2>
+    {% for n in novedades %}
+      <article class="border-bottom py-3"><strong>{{ n.vuelo.origen }} → {{ n.vuelo.destino }}</strong>
+        <div class="small text-muted">{{ n.texto }}</div><a class="btn btn-sm btn-outline-primary mt-1" href="{% url 'vuelos:publico' n.vuelo.codigo %}">Ver vuelo</a></article>
+    {% empty %}<p class="text-muted mb-0">Aún no hay vuelos nuevos.</p>{% endfor %}
+  </section></div>
+</div>
+{% endblock %}
