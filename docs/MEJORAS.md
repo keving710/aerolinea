@@ -86,3 +86,12 @@ La primera clase valía lo mismo que la económica. Ahora vale **1,5 veces** el 
 - El valor de cada tiquete (`Tiquete.valor`) se guarda al comprar o reservar, así que reintegros y reubicaciones usan lo que de verdad se pagó.
 - El formulario de viajeros muestra los dos valores y el carrito suma cada viajero según su clase.
 - Solo aplica a compras y reservas nuevas; las ya existentes conservan su valor.
+
+## 12. Administradores creados solo con el correo (corrección del profesor)
+
+- El root escribe únicamente el **correo** del nuevo administrador. El sistema genera el usuario (parte local del correo, con número si ya existe) y una **contraseña temporal** de 12 caracteres, y se las envía por correo.
+- Si el correo no se puede enviar, la cuenta **no se crea** (no habría forma de entregar la clave).
+- En el primer ingreso, un *middleware* (`usuarios.middleware`) solo deja ir a `/cambiar-clave/` o cerrar sesión hasta que el administrador elija su usuario y una contraseña nueva, distinta de la temporal. Después completa su perfil como antes.
+- La lista de administradores muestra «Aún no ha ingresado» mientras la clave temporal siga vigente.
+- Nuevo campo `Usuario.debe_cambiar_clave` (migración `0007`). Recuperar la contraseña por correo también lo apaga.
+- En Vercel/Neon hay que correr `python manage.py migrate` después del merge.

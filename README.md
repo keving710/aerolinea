@@ -10,7 +10,7 @@ Python 3.13 · Django 5.2 · PostgreSQL (Neon/Supabase) · Vercel · Cloudinary 
 | 2 | Inicio y cierre de sesión | `/ingresar/`, `/salir/` (POST) |
 | 3 | Control de acceso por tipo de usuario | `usuarios/permisos.py` (`rol_requerido`), página 403 |
 | 4 | Usuario root por defecto | migración `usuarios/0002_root_por_defecto.py`, `/root/credenciales/` |
-| 5 | Creación de administradores | `/root/administradores/`, `/root/administradores/nuevo/` |
+| 5 | Creación de administradores | `/root/administradores/`, `/root/administradores/nuevo/`: solo se pide el correo; el sistema envía usuario y contraseña temporal y obliga a cambiarlos en el primer ingreso (`/cambiar-clave/`) |
 | 6 | Completar perfil del administrador | `/perfil/` (aviso en todas las páginas hasta completarlo) |
 | 7 | Editar perfil de usuario | `/perfil/` |
 | 10 | Código consecutivo de vuelo | `vuelos/models.py` (`Consecutivo`, `VU-00001`) |

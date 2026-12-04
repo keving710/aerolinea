@@ -21,6 +21,7 @@ urlpatterns = [
         template_name="usuarios/recuperar_nueva.html", form_class=NuevaClaveForm,
         success_url=reverse_lazy("usuarios:recuperar_listo")), name="recuperar_confirmar"),
     path("perfil/", views.perfil, name="perfil"),
+    path("cambiar-clave/", views.cambiar_clave, name="cambiar_clave"),
     path("root/credenciales/", views.root_credenciales, name="root_credenciales"),
     path("root/administradores/", views.administradores, name="administradores"),
     path("root/administradores/nuevo/", views.administrador_nuevo, name="administrador_nuevo"),

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block titulo %}Cambiar usuario y contraseña{% endblock %}
+{% block contenido %}<div class="tarjeta tarjeta-form "><div class="card-body p-4 p-md-5">
+<div class="icono-titulo"><i class="bi bi-shield-lock"></i></div>
+<h3>Elige tu usuario y tu contraseña</h3>
+<div class="alert alert-warning" role="alert">Ingresaste con una contraseña temporal. Debes cambiarla para continuar.</div>
+<form method="post" novalidate>{% csrf_token %}{% include "_form.html" %}<button class="btn btn-primary w-100 mt-4 btn-lg">Guardar y continuar</button></form>
+</div></div>{% endblock %}

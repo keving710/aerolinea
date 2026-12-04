@@ -98,6 +98,8 @@ class Usuario(AbstractUser):
     rol = models.CharField(max_length=15, choices=Rol.choices, default=Rol.CLIENTE)
     # HU 8: solo los usuarios suscritos reciben las promociones en el módulo de noticias.
     suscrito_noticias = models.BooleanField("suscrito a noticias", default=False)
+    # El administrador creado por el root entra con una clave temporal y debe cambiarla antes de usar el sistema.
+    debe_cambiar_clave = models.BooleanField("debe cambiar usuario y contraseña", default=False)
 
     class Meta:
         verbose_name = "usuario"

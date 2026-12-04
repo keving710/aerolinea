@@ -82,6 +82,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "usuarios.middleware.CambioClaveObligatorioMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Libera reservas vencidas y marca vuelos realizados (HU 18 y 28), como máximo cada 30 s.
     "reservas.middleware.MantenimientoMiddleware",
