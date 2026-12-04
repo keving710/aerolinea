@@ -198,10 +198,10 @@ def _emitir(cliente, linea, estado, tarjeta=None):
         sillas = _asignar_sillas(vuelo, [v["clase"] for v in viajeros])
         for datos, silla in zip(viajeros, sillas):
             Tiquete.objects.create(
-                reserva=reserva, vuelo=vuelo, tramo=tramo, silla=silla, valor=vuelo.costo_vigente,
+                reserva=reserva, vuelo=vuelo, tramo=tramo, silla=silla, valor=vuelo.valor_clase(datos["clase"]),
                 **{k: datos[k] for k in ("clase", "documento", "nombres", "apellidos", "fecha_nacimiento", "genero",
                                          "telefono", "correo", "contacto_nombre", "contacto_telefono")})
-            total += vuelo.costo_vigente
+            total += vuelo.valor_clase(datos["clase"])
         Vuelo.objects.filter(pk=vuelo.pk).update(**{campo: F(campo) + len(viajeros)})
     if estado == Reserva.Estado.COMPRADA:
         # Si el pago no se valida (saldo insuficiente, tarjeta vencida...) se revierte toda la compra.
@@ -254,7 +254,7 @@ def validar_linea(cliente, linea, otras_lineas=()):
 
 def total_linea(linea):
     """Valor actual de una línea del carrito (sirve para mostrarla y para validar el pago)."""
-    return sum((v.costo_vigente * len(viajeros) for v, _, viajeros in tramos_de_linea(linea)), Decimal(0))
+    return sum((v.valor_clase(p["clase"]) for v, _, viajeros in tramos_de_linea(linea) for p in viajeros), Decimal(0))
 
 
 def pagar_reserva(cliente, reserva_id, tarjeta):

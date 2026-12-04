@@ -453,7 +453,7 @@ class ClaseYSillaTests(BaseReservas):
             self.assertEqual(len(set(sillas.values())), 3)
 
     def test_rangos_internacional(self):
-        vuelo = self.crear_vuelo(origen="Bogotá", destino="Madrid", tipo="internacional", costo="2500000")
+        vuelo = self.crear_vuelo(origen="Bogotá", destino="Madrid", tipo="internacional", costo="1500000")
         reserva = self.comprar(vuelo, [viajero("1000001", clase="primera"), viajero("1000002")])
         sillas = {t.documento: t.silla for t in reserva.tiquetes.all()}
         self.assertTrue(1 <= sillas["1000001"] <= 50)

@@ -294,7 +294,7 @@ class CancelarVueloTests(Ayudas, BaseReservas):
         self.assertTrue(all(t.vuelo_id == self.alt.pk and t.reubicado_desde_id == self.vuelo.pk for t in sillas.values()))
         self.assertTrue(1 <= sillas["1000001"].silla <= 25)  # conserva la clase
         self.assertTrue(26 <= sillas["1000002"].silla <= 150)
-        self.assertEqual(self.saldo(), Decimal("4600000"))  # sin reintegro: viaja en el otro vuelo
+        self.assertEqual(self.saldo(), Decimal("4500000"))  # primera 300.000 + económica 200.000; sin reintegro: viaja en el otro vuelo
         self.assertFalse(Movimiento.objects.filter(tipo="reembolso").exists())
         compra.refresh_from_db()
         reserva.refresh_from_db()

@@ -28,7 +28,7 @@
   <section class="tarjeta p-4 mb-4"><div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div><h2 class="h5 mb-0">Datos de los viajeros</h2><small class="text-muted">Todos los datos son obligatorios. Máximo {{ maximo }} viajeros por vuelo. <span id="cantidad-viajeros">{{ formset.total_form_count }}</span> viajero(s).</small></div>
     <div class="btn-group"><button type="button" class="btn btn-outline-primary btn-sm" id="agregar-viajero"><i class="bi bi-person-plus me-1"></i>Agregar viajero</button><button type="button" class="btn btn-outline-secondary btn-sm" id="quitar-viajero">Quitar último</button></div></div>
-    <p class="small text-muted">Primera clase: sillas {{ clases.primera.0 }}–{{ clases.primera.1 }}. Clase económica: sillas {{ clases.economica.0 }}–{{ clases.economica.1 }}. Te asignamos una silla al azar dentro de la clase que elijas. Un menor de edad debe viajar con al menos un mayor de edad.</p>
+    <p class="small text-muted"><strong>Valor por persona y tramo:</strong> primera clase ${{ valor_primera|floatformat:"0g" }} (1,5 veces la económica) · clase económica ${{ valor_economica|floatformat:"0g" }}.<br>Primera clase: sillas {{ clases.primera.0 }}–{{ clases.primera.1 }}. Clase económica: sillas {{ clases.economica.0 }}–{{ clases.economica.1 }}. Te asignamos una silla al azar dentro de la clase que elijas. Un menor de edad debe viajar con al menos un mayor de edad.</p>
     {{ formset.management_form }}
     {% for e in formset.non_form_errors %}<div class="alert alert-danger" role="alert">{{ e }}</div>{% endfor %}
     <div id="viajeros" data-maximo="{{ maximo }}">
