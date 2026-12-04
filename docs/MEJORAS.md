@@ -77,3 +77,12 @@ Un cliente recién registrado que llegaba al carrito solo veía «Pagar» sin un
 - Con tarjetas, junto al selector aparece **Añadir otra tarjeta**.
 - El formulario recibe `?next=` y, al guardar, vuelve al carrito/reserva (solo se aceptan direcciones del propio sitio; las externas se ignoran).
 - El mensaje al agregar al carrito ya no dice «elige tu tarjeta» si el usuario no tiene ninguna.
+
+## 11. Primera clase más cara
+
+La primera clase valía lo mismo que la económica. Ahora vale **1,5 veces** el valor vigente del vuelo (`reglas.FACTOR_PRIMERA_CLASE`), y la económica conserva el valor vigente.
+
+- `Vuelo.valor_clase(clase)` calcula el valor; con promoción, el 1,5 se aplica sobre el valor ya rebajado.
+- El valor de cada tiquete (`Tiquete.valor`) se guarda al comprar o reservar, así que reintegros y reubicaciones usan lo que de verdad se pagó.
+- El formulario de viajeros muestra los dos valores y el carrito suma cada viajero según su clase.
+- Solo aplica a compras y reservas nuevas; las ya existentes conservan su valor.

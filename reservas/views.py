@@ -94,6 +94,7 @@ def iniciar(request, codigo, accion):
         "vuelo": vuelo, "accion": accion, "trayecto": trayecto, "formset": formset, "errores": errores,
         "maximo": servicios.LIMITE_POR_VUELO,
         "clases": {"primera": vuelo.rango_clase("primera"), "economica": vuelo.rango_clase("economica")},
+        "valor_primera": vuelo.valor_clase("primera"), "valor_economica": vuelo.valor_clase("economica"),
     })
 
 

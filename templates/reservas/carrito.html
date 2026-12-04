@@ -11,7 +11,7 @@
     {% for l in lineas %}<section class="tarjeta p-4 mb-3">
       <div class="d-flex justify-content-between gap-2"><div>
         {% for v, tramo in l.tramos %}<div class="mb-2"><span class="codigo">{{ v.codigo }}</span> <span class="badge text-bg-secondary">{% if tramo == 1 %}Ida{% else %}Regreso{% endif %}</span>
-          <div class="fw-semibold">{{ v.origen }} → {{ v.destino }}</div><small class="text-muted">{{ v.salida_local }} · ${{ v.costo_vigente|floatformat:"0g" }} por persona{% if v.en_promocion %} (promoción -{{ v.descuento_porcentaje|floatformat:"-2" }}%){% endif %}</small></div>{% endfor %}
+          <div class="fw-semibold">{{ v.origen }} → {{ v.destino }}</div><small class="text-muted">{{ v.salida_local }} · ${{ v.costo_vigente|floatformat:"0g" }} por persona (económica; primera clase 1,5×){% if v.en_promocion %} (promoción -{{ v.descuento_porcentaje|floatformat:"-2" }}%){% endif %}</small></div>{% endfor %}
         <div class="small">{% for p in l.viajeros %}{{ p.nombres }} {{ p.apellidos }}{% if p.clase == 'primera' %} (primera clase){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</div></div>
         <div class="text-end"><div class="fs-5 fw-bold">${{ l.total|floatformat:"0g" }}</div>
           <form method="post" action="{% url 'reservas:quitar' l.indice %}">{% csrf_token %}<button class="btn btn-link text-danger p-0">Quitar</button></form></div></div>

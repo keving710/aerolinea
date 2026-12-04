@@ -1,6 +1,7 @@
 from django.urls import reverse
 
 from finanzas.models import Tarjeta
+from reservas import servicios
 
 from .base import BaseReservas, datos_post, viajero
 
@@ -48,3 +49,40 @@ class TarjetaDesdeLaCompraTests(BaseReservas):
         r = self.llenar_carrito(self.otro)
         self.assertContains(r, "primero añade una tarjeta")
         self.assertNotContains(r, "elige tu tarjeta para pagar")
+
+
+class ValorPorClaseTests(BaseReservas):
+    """La primera clase vale 1,5 veces la económica."""
+
+    def comprar(self, vuelo, viajeros):
+        linea = {"vuelo": vuelo.codigo, "regreso": "", "viajeros": viajeros}
+        return servicios.comprar(self.cliente, [linea], self.tarjeta)[0]
+
+    def test_valor_clase(self):
+        self.assertEqual(self.vuelo.valor_clase("economica"), self.vuelo.costo_vigente)
+        self.assertEqual(self.vuelo.valor_clase("primera"), 300000)
+
+    def test_valor_con_promocion(self):
+        self.vuelo.descuento_porcentaje = 10
+        self.vuelo.save()
+        self.assertEqual(self.vuelo.valor_clase("economica"), 180000)
+        self.assertEqual(self.vuelo.valor_clase("primera"), 270000)
+
+    def test_compra_cobra_el_recargo_y_guarda_el_valor_de_cada_tiquete(self):
+        compra = self.comprar(self.vuelo, [viajero("1000001", clase="primera"), viajero("1000002")])
+        valores = {t.documento: t.valor for t in compra.tiquetes.all()}
+        self.assertEqual(valores, {"1000001": 300000, "1000002": 200000})
+        self.assertEqual(self.saldo(), 4_500_000)
+
+    def test_total_del_carrito_incluye_el_recargo(self):
+        self.client.force_login(self.cliente)
+        self.client.post(reverse("reservas:iniciar", args=[self.vuelo.codigo, "comprar"]),
+                         datos_post([viajero("1000001", clase="primera"), viajero("1000002")]), follow=True)
+        r = self.client.get(reverse("reservas:carrito"))
+        self.assertContains(r, "$500.000")
+
+    def test_formulario_muestra_los_dos_valores(self):
+        self.client.force_login(self.cliente)
+        r = self.client.get(reverse("reservas:iniciar", args=[self.vuelo.codigo, "comprar"]))
+        self.assertContains(r, "$300.000")
+        self.assertContains(r, "$200.000")

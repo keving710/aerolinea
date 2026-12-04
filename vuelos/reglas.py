@@ -1,4 +1,5 @@
 """Reglas de negocio de los vuelos (RF-AV-02 a RF-AV-06). Sin dependencias de Django."""
+from decimal import Decimal
 from datetime import datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
@@ -11,6 +12,8 @@ CAPACIDAD_INTERNACIONAL = 250
 # Sillas de primera clase: nacional 1-25 (de 150) e internacional 1-50 (de 250); el resto es económica.
 PRIMERA_CLASE_NACIONAL = 25
 PRIMERA_CLASE_INTERNACIONAL = 50
+# La primera clase vale 1,5 veces el valor vigente del vuelo (que es el de la clase económica).
+FACTOR_PRIMERA_CLASE = Decimal("1.5")
 
 CIUDADES_NACIONALES = [
     "Arauca", "Armenia", "Barranquilla", "Bogotá", "Bucaramanga", "Cali",

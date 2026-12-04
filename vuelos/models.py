@@ -103,6 +103,12 @@ class Vuelo(models.Model):
         valor = (Decimal(str(self.costo_persona)) * (100 - descuento) / 100).quantize(Decimal("1"), ROUND_HALF_UP)
         return max(Decimal(1), valor).quantize(Decimal("0.01"))
 
+    def valor_clase(self, clase):
+        """Valor por persona según la clase: económica = costo vigente; primera = 1,5 veces ese valor."""
+        if clase == "primera":
+            return (self.costo_vigente * reglas.FACTOR_PRIMERA_CLASE).quantize(Decimal("1"), ROUND_HALF_UP).quantize(Decimal("0.01"))
+        return self.costo_vigente
+
     def save(self, *args, **kwargs):
         if not self.codigo:
             self.codigo = f"VU-{Consecutivo.siguiente():05d}"
