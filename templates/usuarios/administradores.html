@@ -6,6 +6,6 @@
 <thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Perfil</th></tr></thead>
 <tbody>{% for a in administradores %}
 <tr><td><span class="avatar me-2" style="background:var(--acento-suave);border-color:var(--acento-suave)">{{ a.iniciales }}</span><b>{{ a.username }}</b></td><td>{{ a.nombre_completo }}</td><td>{{ a.email|default:"—" }}</td>
-<td>{% if a.perfil_completo %}<span class="badge text-bg-success">Completo</span>{% else %}<span class="badge text-bg-warning">Pendiente</span>{% endif %}</td></tr>
+<td>{% if a.debe_cambiar_clave %}<span class="badge text-bg-secondary">Aún no ha ingresado</span>{% elif a.perfil_completo %}<span class="badge text-bg-success">Completo</span>{% else %}<span class="badge text-bg-warning">Pendiente</span>{% endif %}</td></tr>
 {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">Aún no hay administradores. Crea el primero con el botón de arriba.</td></tr>{% endfor %}</tbody>
 </table></div></div>{% endblock %}

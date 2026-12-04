@@ -1,3 +1,6 @@
+from unittest import mock
+
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -172,22 +175,90 @@ class HU4Root(TestCase):
 
 
 class HU5Administradores(TestCase):
-    def test_root_crea_administrador_que_puede_ingresar(self):
+    def setUp(self):
+        mail.outbox = []
         self.client.login(username="root", password="Root2026!")
-        r = self.client.post(reverse("usuarios:administrador_nuevo"),
-                             {"username": "admin1", "password1": CLAVE, "password2": CLAVE})
-        self.assertRedirects(r, reverse("usuarios:administradores"))
-        self.assertEqual(Usuario.objects.get(username="admin1").rol, "administrador")
-        self.client.logout()
-        self.assertTrue(self.client.login(username="admin1", password=CLAVE))
 
-    def test_usuario_repetido(self):
-        crear("admin1", "administrador")
-        self.client.login(username="root", password="Root2026!")
-        r = self.client.post(reverse("usuarios:administrador_nuevo"),
-                             {"username": "admin1", "password1": CLAVE, "password2": CLAVE})
+    def crear_admin(self, correo="Ana.Lopez@correo.com"):
+        return self.client.post(reverse("usuarios:administrador_nuevo"), {"email": correo})
+
+    def test_formulario_pide_solo_el_correo(self):
+        from usuarios.forms import AdministradorNuevoForm
+        self.assertEqual(list(AdministradorNuevoForm().fields), ["email"])
+
+    def test_root_crea_administrador_y_le_llegan_usuario_y_clave_temporal(self):
+        self.assertRedirects(self.crear_admin(), reverse("usuarios:administradores"))
+        admin = Usuario.objects.get(email="ana.lopez@correo.com")
+        self.assertEqual((admin.rol, admin.username, admin.debe_cambiar_clave), ("administrador", "ana.lopez", True))
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["ana.lopez@correo.com"])
+        self.assertIn("Usuario: ana.lopez", correo.body)
+        clave = [l for l in correo.body.splitlines() if l.startswith("Contraseña temporal: ")][0].split(": ")[1]
+        self.assertTrue(admin.check_password(clave))
+        self.assertGreaterEqual(len(clave), 12)
+
+    def test_usuario_generado_no_se_repite(self):
+        crear("ana.lopez", "administrador")
+        self.crear_admin()
+        self.assertTrue(Usuario.objects.filter(username="ana.lopez2", email="ana.lopez@correo.com").exists())
+
+    def test_correo_repetido(self):
+        self.crear_admin()
+        r = self.crear_admin("ana.lopez@CORREO.com")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(Usuario.objects.filter(username="admin1").count(), 1)
+        self.assertEqual(Usuario.objects.filter(rol="administrador").count(), 1)
+
+    def test_si_el_correo_falla_no_se_crea_la_cuenta(self):
+        with mock.patch("usuarios.views.send_mail", side_effect=OSError("smtp")):
+            r = self.crear_admin()
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "No pudimos enviar el correo")
+        self.assertFalse(Usuario.objects.filter(rol="administrador").exists())
+
+    def test_primer_ingreso_obliga_a_cambiar_usuario_y_clave(self):
+        self.crear_admin()
+        clave = [l for l in mail.outbox[0].body.splitlines() if l.startswith("Contraseña temporal: ")][0].split(": ")[1]
+        self.client.logout()
+        self.assertTrue(self.client.login(username="ana.lopez", password=clave))
+        for destino in ("vuelos:lista", "usuarios:perfil", "inicio"):
+            self.assertRedirects(self.client.get(reverse(destino)), reverse("usuarios:cambiar_clave"))
+        malo = self.client.post(reverse("usuarios:cambiar_clave"), {"username": "ana", "password_actual": "mala",
+                                                                       "password1": CLAVE, "password2": CLAVE})
+        self.assertContains(malo, "no es correcta")
+        igual = self.client.post(reverse("usuarios:cambiar_clave"), {"username": "ana", "password_actual": clave,
+                                                                        "password1": clave, "password2": clave})
+        self.assertContains(igual, "distinta de la temporal")
+        ok = self.client.post(reverse("usuarios:cambiar_clave"), {"username": "ana", "password_actual": clave,
+                                                                     "password1": CLAVE, "password2": CLAVE})
+        self.assertRedirects(ok, reverse("usuarios:perfil"))
+        admin = Usuario.objects.get(email="ana.lopez@correo.com")
+        self.assertEqual((admin.username, admin.debe_cambiar_clave), ("ana", False))
+        self.assertEqual(self.client.get(reverse("vuelos:lista")).status_code, 200)
+        self.client.logout()
+        self.assertFalse(self.client.login(username="ana.lopez", password=clave))
+        self.assertTrue(self.client.login(username="ana", password=CLAVE))
+
+    def test_usuario_ocupado_al_cambiar(self):
+        crear("ocupado", "cliente")
+        self.crear_admin()
+        admin = Usuario.objects.get(email="ana.lopez@correo.com")
+        self.client.force_login(admin)
+        r = self.client.post(reverse("usuarios:cambiar_clave"), {"username": "ocupado", "password_actual": "x",
+                                                                    "password1": CLAVE, "password2": CLAVE})
+        self.assertContains(r, "Ya existe una cuenta con este usuario")
+
+    def test_quien_no_debe_cambiar_clave_es_enviado_al_perfil(self):
+        self.assertRedirects(self.client.get(reverse("usuarios:cambiar_clave")), reverse("usuarios:perfil"),
+                             fetch_redirect_response=False)
+
+    def test_cliente_y_visitante_no_crean_administradores(self):
+        self.client.logout()
+        self.assertEqual(self.client.post(reverse("usuarios:administrador_nuevo"), {"email": "x@y.com"}).status_code, 302)
+        crear("cli", "cliente")
+        self.client.login(username="cli", password=CLAVE)
+        self.assertEqual(self.client.post(reverse("usuarios:administrador_nuevo"), {"email": "x@y.com"}).status_code, 403)
+        self.assertFalse(Usuario.objects.filter(email="x@y.com").exists())
 
 
 class HU6HU7Perfil(TestCase):

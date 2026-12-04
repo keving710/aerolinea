@@ -1,13 +1,20 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
+from django.core.mail import send_mail
+from django.db import transaction
 from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import (
     AdministradorNuevoForm,
+    CambioObligatorioForm,
     LoginForm,
     PerfilForm,
     RegistroClienteForm,
@@ -15,6 +22,8 @@ from .forms import (
 )
 from .models import Usuario
 from .permisos import rol_requerido
+
+logger = logging.getLogger(__name__)
 
 
 def destino_por_rol(usuario):
@@ -114,7 +123,39 @@ def administradores(request):
 def administrador_nuevo(request):
     form = AdministradorNuevoForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        admin = form.save()
-        messages.success(request, f"Administrador «{admin.username}» creado. Deberá completar su perfil al ingresar.")
-        return redirect("usuarios:administradores")
+        try:
+            with transaction.atomic():
+                admin = form.save()
+                _enviar_credenciales(request, admin, form.clave_temporal)
+        except Exception:
+            # Sin correo no hay forma de entregar la clave temporal: no se crea la cuenta.
+            logger.exception("No se pudo enviar el correo con las credenciales del administrador")
+            form.add_error("email", "No pudimos enviar el correo. Revisa la dirección e inténtalo de nuevo.")
+        else:
+            messages.success(request, f"Administrador creado. Enviamos su usuario «{admin.username}» y una contraseña "
+                                      f"temporal a {admin.email}.")
+            return redirect("usuarios:administradores")
     return render(request, "usuarios/administrador_nuevo.html", {"form": form})
+
+
+def _enviar_credenciales(request, admin, clave):
+    contexto = {"usuario": admin, "clave": clave, "enlace": request.build_absolute_uri(reverse("usuarios:login"))}
+    send_mail(
+        render_to_string("usuarios/admin_asunto.txt", contexto).strip(),
+        render_to_string("usuarios/admin_correo.txt", contexto),
+        None, [admin.email], fail_silently=False,
+    )
+
+
+@login_required
+def cambiar_clave(request):
+    """Primer ingreso de un administrador creado por el root: debe elegir usuario y contraseña definitivos."""
+    if not request.user.debe_cambiar_clave:
+        return redirect("usuarios:perfil")
+    form = CambioObligatorioForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        usuario = form.save()
+        update_session_auth_hash(request, usuario)
+        messages.success(request, "Listo: tu usuario y tu contraseña quedaron actualizados. Completa tu perfil para continuar.")
+        return redirect("usuarios:perfil")
+    return render(request, "usuarios/cambiar_clave.html", {"form": form})

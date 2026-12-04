@@ -1,0 +1,14 @@
+{% autoescape off %}Hola,
+
+El usuario root te creó una cuenta de administrador en Tiquetes aéreos.
+
+Usuario: {{ usuario.username }}
+Contraseña temporal: {{ clave }}
+
+Ingresa aquí: {{ enlace }}
+
+Al entrar, el sistema te pedirá elegir tu propio usuario y una contraseña nueva. Hasta que lo hagas no podrás usar el resto del sistema.
+
+Si no esperabas este mensaje, ignóralo y avisa al root.
+
+Tiquetes aéreos{% endautoescape %}

@@ -1,4 +1,6 @@
 import logging
+import re
+import secrets
 
 from django import forms
 from django.contrib.auth import password_validation
@@ -55,6 +57,10 @@ class NuevaClaveForm(SetPasswordForm):
                                     help_text=password_validation.password_validators_help_text_html())
     new_password2 = forms.CharField(label="Confirma la nueva contraseña", strip=False,
                                     widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def save(self, commit=True):
+        self.user.debe_cambiar_clave = False
+        return super().save(commit)
 
 
 class _ClavesMixin:
@@ -186,27 +192,95 @@ class RootCredencialesForm(_ClavesMixin, forms.ModelForm):
         return usuario
 
 
-class AdministradorNuevoForm(_ClavesMixin, forms.ModelForm):
-    """El root crea administradores solo con ID y contraseña (HU 5)."""
-
-    password1 = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput)
-    password2 = forms.CharField(label="Confirmar contraseña", strip=False, widget=forms.PasswordInput)
+class AdministradorNuevoForm(forms.ModelForm):
+    """El root crea administradores solo con su correo (HU 5): el sistema genera el usuario y una
+    contraseña temporal y se los envía por correo."""
 
     class Meta:
         model = Usuario
-        fields = ["username"]
-        labels = {"username": "Usuario (ID)"}
-        error_messages = {"username": DUPLICADOS["username"]}
+        fields = ["email"]
+        labels = {"email": "Correo del administrador"}
+        error_messages = {"email": DUPLICADOS["email"]}
 
-    def clean(self):
-        datos = super().clean()
-        self.clean_claves()
-        return datos
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].required = True
+        self.clave_temporal = None
+
+    def clean_email(self):
+        return _correo_libre(self)
 
     def save(self, commit=True):
         usuario = super().save(commit=False)
         usuario.rol = Usuario.Rol.ADMINISTRADOR
-        usuario.set_password(self.cleaned_data["password1"])
+        usuario.username = usuario_disponible(usuario.email)
+        self.clave_temporal = clave_temporal()
+        usuario.set_password(self.clave_temporal)
+        usuario.debe_cambiar_clave = True
         if commit:
             usuario.save()
         return usuario
+
+
+def usuario_disponible(correo):
+    """Usuario (ID) a partir de la parte local del correo, sin repetirse."""
+    base = re.sub(r"[^a-z0-9._-]", "", correo.split("@")[0].lower())[:40] or "admin"
+    if len(base) < 3:
+        base = f"admin{base}"
+    candidato, n = base, 1
+    while Usuario.objects.filter(username__iexact=candidato).exists():
+        n += 1
+        candidato = f"{base}{n}"
+    return candidato
+
+
+def clave_temporal(largo=12):
+    """Contraseña temporal aleatoria con mayúsculas, minúsculas y dígitos (sin caracteres ambiguos)."""
+    grupos = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789"]
+    todos = "".join(grupos)
+    letras = [secrets.choice(g) for g in grupos] + [secrets.choice(todos) for _ in range(largo - len(grupos))]
+    secrets.SystemRandom().shuffle(letras)
+    return "".join(letras)
+
+
+class CambioObligatorioForm(_ClavesMixin, forms.Form):
+    """Primer ingreso del administrador: elige su usuario y su contraseña definitivos."""
+
+    username = forms.CharField(label="Nuevo usuario (ID)", max_length=150,
+                               help_text="Puedes conservar el que te asignamos o elegir otro.")
+    password_actual = forms.CharField(label="Contraseña temporal", strip=False, widget=forms.PasswordInput)
+    password1 = forms.CharField(label="Nueva contraseña", strip=False, widget=forms.PasswordInput,
+                                help_text=password_validation.password_validators_help_text_html())
+    password2 = forms.CharField(label="Confirmar nueva contraseña", strip=False, widget=forms.PasswordInput)
+
+    def __init__(self, usuario, *args, **kwargs):
+        self.usuario = usuario
+        super().__init__(*args, **kwargs)
+        self.fields["username"].initial = usuario.username
+
+    def clean_username(self):
+        nombre = self.cleaned_data["username"].strip()
+        if Usuario.objects.filter(username__iexact=nombre).exclude(pk=self.usuario.pk).exists():
+            raise forms.ValidationError(DUPLICADOS["username"]["unique"])
+        Usuario._meta.get_field("username").run_validators(nombre)
+        return nombre
+
+    def clean_password_actual(self):
+        if not self.usuario.check_password(self.cleaned_data["password_actual"]):
+            raise forms.ValidationError("La contraseña temporal no es correcta.")
+        return self.cleaned_data["password_actual"]
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("password1") and datos.get("password1") == datos.get("password_actual"):
+            self.add_error("password1", "La nueva contraseña debe ser distinta de la temporal.")
+        else:
+            self.clean_claves()
+        return datos
+
+    def save(self):
+        self.usuario.username = self.cleaned_data["username"]
+        self.usuario.set_password(self.cleaned_data["password1"])
+        self.usuario.debe_cambiar_clave = False
+        self.usuario.save()
+        return self.usuario
