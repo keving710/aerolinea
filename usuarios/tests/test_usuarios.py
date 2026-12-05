@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest import mock
 
 from django.core import mail
@@ -84,6 +85,46 @@ class HU1Registro(TestCase):
 class HU2Sesion(TestCase):
     def setUp(self):
         crear("cli", "cliente")
+
+    def test_bloquea_tras_varios_intentos_fallidos(self):
+        for _ in range(5):
+            r = self.client.post(reverse("usuarios:login"), {"username": "cli", "password": "mala"})
+            self.assertNotIn("_auth_user_id", self.client.session)
+        r = self.client.post(reverse("usuarios:login"), {"username": "cli", "password": CLAVE})
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertContains(r, "Demasiados intentos fallidos")
+
+    def test_usuario_no_se_bloquea_antes_de_tiempo(self):
+        for _ in range(4):
+            self.client.post(reverse("usuarios:login"), {"username": "cli", "password": "mala"})
+        r = self.client.post(reverse("usuarios:login"), {"username": "cli", "password": CLAVE})
+        self.assertRedirects(r, reverse("inicio"))
+
+    def test_login_correcto_reinicia_los_intentos(self):
+        for _ in range(3):
+            self.client.post(reverse("usuarios:login"), {"username": "cli", "password": "mala"})
+        self.client.post(reverse("usuarios:login"), {"username": "cli", "password": CLAVE})
+        self.client.post(reverse("usuarios:logout"))
+        self.assertEqual(Usuario.objects.get(username="cli").intentos_fallidos, 0)
+        for _ in range(4):
+            r = self.client.post(reverse("usuarios:login"), {"username": "cli", "password": "mala"})
+            self.assertNotContains(r, "Demasiados intentos")
+
+    def test_el_bloqueo_se_levanta_pasado_el_tiempo(self):
+        from django.utils import timezone
+        usuario = Usuario.objects.get(username="cli")
+        usuario.intentos_fallidos = 5
+        usuario.bloqueado_hasta = timezone.now() - timedelta(minutes=1)
+        usuario.save()
+        r = self.client.post(reverse("usuarios:login"), {"username": "cli", "password": CLAVE})
+        self.assertRedirects(r, reverse("inicio"))
+
+    def test_bloqueo_no_revela_si_el_usuario_existe(self):
+        for _ in range(5):
+            self.client.post(reverse("usuarios:login"), {"username": "no-existe-123", "password": "mala"})
+        r = self.client.post(reverse("usuarios:login"), {"username": "no-existe-123", "password": "mala"})
+        self.assertNotContains(r, "Demasiados intentos")
+        self.assertContains(r, "incorrectos")
 
     def test_login_correcto_e_incorrecto(self):
         r = self.client.post(reverse("usuarios:login"), {"username": "cli", "password": "mala"})

@@ -95,3 +95,13 @@ La primera clase valía lo mismo que la económica. Ahora vale **1,5 veces** el 
 - La lista de administradores muestra «Aún no ha ingresado» mientras la clave temporal siga vigente.
 - Nuevo campo `Usuario.debe_cambiar_clave` (migración `0007`). Recuperar la contraseña por correo también lo apaga.
 - En Vercel/Neon hay que correr `python manage.py migrate` después del merge.
+
+## 13. Bloqueo temporal tras varios intentos de ingreso fallidos
+
+Protección básica contra fuerza bruta en `/ingresar/` (hallazgo de la revisión de seguridad).
+
+- Tras **5 intentos fallidos seguidos** con el mismo usuario, el ingreso queda bloqueado **10 minutos**, aunque la contraseña correcta se escriba después.
+- El contador se reinicia a 0 en cuanto el usuario ingresa correctamente (o al vencerse el bloqueo).
+- El mensaje de error no revela si el usuario existe: si el usuario no existe, nunca se bloquea ni se avisa de bloqueo, solo «Usuario o contraseña incorrectos».
+- Nuevos campos `Usuario.intentos_fallidos` y `Usuario.bloqueado_hasta` (migración `0008`). Hay que correr `migrate` contra Neon tras este cambio.
+- **Limitación conocida:** como el bloqueo es por usuario (no por IP), alguien podría bloquear a otra persona a propósito fallando 5 veces con su usuario. Es la misma limitación que tiene cualquier bloqueo simple por cuenta; mitigarla del todo requeriría CAPTCHA o límite por IP, fuera del alcance de esta corrección.

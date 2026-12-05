@@ -100,6 +100,9 @@ class Usuario(AbstractUser):
     suscrito_noticias = models.BooleanField("suscrito a noticias", default=False)
     # El administrador creado por el root entra con una clave temporal y debe cambiarla antes de usar el sistema.
     debe_cambiar_clave = models.BooleanField("debe cambiar usuario y contraseña", default=False)
+    # Bloqueo temporal tras varios intentos de ingreso fallidos seguidos (protección básica de fuerza bruta).
+    intentos_fallidos = models.PositiveSmallIntegerField("intentos de ingreso fallidos", default=0)
+    bloqueado_hasta = models.DateTimeField("bloqueado hasta", null=True, blank=True)
 
     class Meta:
         verbose_name = "usuario"

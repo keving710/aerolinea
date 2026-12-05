@@ -1,10 +1,12 @@
 import logging
 import re
 import secrets
+from datetime import timedelta
 
 from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, SetPasswordForm
+from django.utils import timezone
 
 from .models import Ciudad, Usuario
 
@@ -27,6 +29,11 @@ def _correo_libre(form):
 
 
 class LoginForm(AuthenticationForm):
+    """Bloquea el usuario unos minutos tras varios intentos fallidos seguidos (fuerza bruta básica)."""
+
+    MAX_INTENTOS = 5
+    BLOQUEO_MINUTOS = 10
+
     username = forms.CharField(label="Usuario (ID)", widget=forms.TextInput(attrs={"autofocus": True}))
     password = forms.CharField(label="Contraseña", strip=False, widget=forms.PasswordInput)
 
@@ -34,6 +41,32 @@ class LoginForm(AuthenticationForm):
         "invalid_login": "Usuario o contraseña incorrectos.",
         "inactive": "Esta cuenta está inactiva.",
     }
+
+    def clean(self):
+        nombre = self.cleaned_data.get("username")
+        usuario = Usuario.objects.filter(username__iexact=nombre).first() if nombre else None
+        if usuario and usuario.bloqueado_hasta and usuario.bloqueado_hasta > timezone.now():
+            minutos = max(1, -(-int((usuario.bloqueado_hasta - timezone.now()).total_seconds()) // 60))
+            raise forms.ValidationError(
+                f"Demasiados intentos fallidos. Por seguridad, espera {minutos} minuto(s) antes de volver a intentar.",
+                code="bloqueado",
+            )
+        try:
+            datos = super().clean()
+        except forms.ValidationError:
+            if usuario:
+                self._registrar_intento_fallido(usuario)
+            raise
+        if usuario and (usuario.intentos_fallidos or usuario.bloqueado_hasta):
+            Usuario.objects.filter(pk=usuario.pk).update(intentos_fallidos=0, bloqueado_hasta=None)
+        return datos
+
+    def _registrar_intento_fallido(self, usuario):
+        usuario.refresh_from_db(fields=["intentos_fallidos"])
+        usuario.intentos_fallidos += 1
+        if usuario.intentos_fallidos >= self.MAX_INTENTOS:
+            usuario.bloqueado_hasta = timezone.now() + timedelta(minutes=self.BLOQUEO_MINUTOS)
+        usuario.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
 
 
 class RecuperarForm(PasswordResetForm):
